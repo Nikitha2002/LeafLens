@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>LeafLens | Neural Networks</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&amp;family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&amp;display=swap" rel="stylesheet"/>
+<style>
+/* Direction: field-guide plate. Cool paper, forest-green ink, orange only where disease or error is meant.
+   Layout: one sticky tab bar over a single reading column; figures break out to full column width. */
+:root{
+  --bg:#f4f7f4; --surface:#ffffff; --ink:#15201b; --ink2:#4d5d56; --line:#d9e1dc;
+  --accent:#0e6b4d; --accent-soft:#e2f1ea; --warn:#d9531a; --warn-soft:#fdeee6; --blue:#1f6fd0; --blue-soft:#e8f1fc;
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif; --body:"Source Serif 4",Georgia,"Times New Roman",serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1713; --surface:#16211b; --ink:#e8efea; --ink2:#a5b5ac; --line:#2a3a31;
+  --accent:#4cc79a; --accent-soft:#183a2c; --warn:#ff8a52; --warn-soft:#3a2216; --blue:#6aa8f5; --blue-soft:#14263d; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0f1713; --surface:#16211b; --ink:#e8efea; --ink2:#a5b5ac; --line:#2a3a31;
+  --accent:#4cc79a; --accent-soft:#183a2c; --warn:#ff8a52; --warn-soft:#3a2216; --blue:#6aa8f5; --blue-soft:#14263d; color-scheme:dark;}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.62}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:4px}
+header.top{background:var(--accent);color:#fff;padding:34px 20px 26px}
+header.top .in{max-width:1040px;margin:0 auto}
+header.top h1{font-family:var(--display);font-weight:700;font-size:clamp(28px,5vw,46px);line-height:1.08;margin:0 0 10px;text-wrap:balance;letter-spacing:-.01em}
+header.top p{margin:0;font-size:clamp(16px,2.2vw,19px);max-width:62ch;opacity:.95}
+header.top .meta{margin-top:14px;font-family:var(--display);font-size:14px;opacity:.9;letter-spacing:.02em}
+nav.tabs{position:sticky;top:0;z-index:10;background:var(--surface);border-bottom:1px solid var(--line)}
+nav.tabs .in{max-width:1040px;margin:0 auto;display:flex;gap:2px;overflow-x:auto;padding:0 12px}
+nav.tabs a{font-family:var(--display);font-weight:500;font-size:15.5px;text-decoration:none;color:var(--ink2);padding:14px 14px 12px;border-bottom:3px solid transparent;white-space:nowrap}
+nav.tabs a:hover{color:var(--ink)}
+nav.tabs a[aria-current="page"]{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
+main{max-width:1040px;margin:0 auto;padding:28px 20px 56px}
+section.tab{display:none}
+section.tab.on{display:block}
+h2{font-family:var(--display);font-size:clamp(26px,4vw,36px);line-height:1.15;margin:6px 0 18px;text-wrap:balance;letter-spacing:-.01em}
+h3{font-family:var(--display);font-size:22px;line-height:1.25;margin:40px 0 10px;text-wrap:balance}
+h4{font-family:var(--display);font-size:17px;margin:22px 0 6px}
+p{margin:0 0 1.05em;max-width:70ch}
+.lead{font-size:20px;color:var(--ink2);max-width:66ch}
+.prose{max-width:70ch}
+figure{margin:22px 0 28px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+figure img{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:4px}
+figcaption{font-size:15px;color:var(--ink2);margin-top:10px;max-width:84ch}
+figcaption b{color:var(--ink)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(max-width:760px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}body{font-size:17px}}
+.callout{border-left:5px solid var(--accent);background:var(--accent-soft);padding:14px 18px;border-radius:0 8px 8px 0;margin:22px 0;max-width:76ch}
+.callout.warn{border-left-color:var(--warn);background:var(--warn-soft)}
+.callout p:last-child{margin-bottom:0}
+.tablewrap{overflow-x:auto;margin:16px 0 26px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:15.5px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 13px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--display);font-size:13.5px;text-transform:none;color:var(--ink2);background:color-mix(in srgb,var(--accent-soft) 50%,var(--surface));font-weight:700}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right}
+tr.best td{background:var(--blue-soft);font-weight:600}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86em;background:color-mix(in srgb,var(--ink) 7%,transparent);padding:1px 5px;border-radius:4px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:20px 0 28px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.stat .v{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;color:var(--accent)}
+.stat .v.o{color:var(--warn)}.stat .v.b{color:var(--blue)}
+.stat .l{font-size:14.5px;color:var(--ink2);margin-top:4px}
+.dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin:14px 0 26px;padding:0;list-style:none}
+.dl li{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.dl a{font-family:var(--display);font-weight:700;font-size:15.5px;word-break:break-word}
+.dl span{display:block;font-size:14px;color:var(--ink2);margin-top:2px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:14px 0 26px;display:grid;gap:10px}
+.steps li{counter-increment:s;position:relative;padding:10px 14px 10px 54px;background:var(--surface);border:1px solid var(--line);border-radius:10px;max-width:78ch}
+.steps li::before{content:counter(s);position:absolute;left:12px;top:9px;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;font-family:var(--display);font-weight:700;display:grid;place-items:center;font-size:15px}
+sup a{text-decoration:none;font-family:var(--display);font-size:.75em;font-weight:700}
+ol.refs{font-size:15px;color:var(--ink2);max-width:84ch;padding-left:22px}
+ol.refs li{margin-bottom:6px;word-break:break-word}
+details{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:14px 0}
+summary{cursor:pointer;font-family:var(--display);font-weight:700}
+footer{border-top:1px solid var(--line);padding:22px 20px 40px;color:var(--ink2);font-size:14.5px}
+footer .in{max-width:1040px;margin:0 auto}
+.pill{display:inline-block;font-family:var(--display);font-size:12.5px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+.pill.o{background:var(--warn-soft);color:var(--warn)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:15px;color:var(--ink2);margin:6px 0 2px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* Academic report styling: consistent light background, black text, restrained accents. */
+:root,:root[data-theme="dark"]{--bg:#fff;--surface:#fff;--ink:#171717;--ink2:#333;--line:#dedede;--accent:#242424;--accent-soft:#f4f4f4;--warn:#8b4b25;--warn-soft:#faf5f0;--blue:#242424;--blue-soft:#f4f4f4;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#fff;--surface:#fff;--ink:#171717;--ink2:#333;--line:#dedede;--accent:#242424;--accent-soft:#f4f4f4;--warn:#8b4b25;--warn-soft:#faf5f0;--blue:#242424;--blue-soft:#f4f4f4;color-scheme:light}}
+body{background:#fff;color:#171717;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.72}
+header.top{background:#fff;color:#171717;border-bottom:1px solid #d9d9d9;padding:30px 20px}
+header.top h1{font-family:Arial,Helvetica,sans-serif;font-size:clamp(28px,4vw,39px);letter-spacing:0}
+header.top p,header.top .meta{color:#333;opacity:1}
+nav.tabs{background:#fff;box-shadow:0 2px 5px #0000000a}
+nav.tabs a{font-family:Arial,Helvetica,sans-serif;color:#292929}
+nav.tabs a[aria-current="page"]{color:#111;border-bottom-color:#333}
+main{max-width:1120px;padding-top:34px}
+h2,h3,h4{font-family:Arial,Helvetica,sans-serif;color:#111;letter-spacing:0}
+p{max-width:95ch;text-align:justify}
+.lead{color:#333;max-width:95ch;font-size:17px}
+figure{background:#fff;border:0;border-bottom:1px solid #ddd;border-radius:0;padding:18px 8px 22px}
+figcaption{color:#444;font-size:14px}
+.tablewrap,.stat,.dl li,.steps li,details{border-radius:3px;background:#fff}
+.stat .v,.stat .v.o,.stat .v.b{color:#171717}
+.callout{background:#f6f6f6;border-left-color:#444}
+a{color:#243b55}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+<h1>LeafLens: Can a Neural Network Diagnose Leaf Disease?</h1>
+<p>Teaching computers to name the crop and the disease from one photograph of a leaf, and testing honestly how far that can be trusted.</p>
+<div class="meta">Neural Networks and Deep Learning | Final project  |  Project: LeafLens  |  Topic: plant disease recognition from leaf photographs</div>
+</div></header>
+<nav aria-label="Project sections" class="tabs"><div class="in">
+<a data-tab="introduction" href="#introduction">Introduction</a>
+<a data-tab="data" href="#data">Data and Prep</a>
+<a data-tab="analysis" href="#analysis">Analysis: Models and Methods</a>
+<a data-tab="results" href="#results">Results</a>
+<a data-tab="conclusion" href="#conclusion">Conclusion</a>
+</div></nav>
+<main>
+<section class="tab on" id="introduction">
+<h2>Introduction: Understanding Plant Diseases Through Leaf Images</h2>
+<div class="lead">Plant diseases affect the quality and quantity of food that reaches our tables. Recognizing the early signs of infection is an important part of protecting crops, yet identifying a disease from its visible symptoms is not always straightforward.</div>
+<p>Healthy crops are essential to agriculture, food supply, and the livelihoods of farming communities. Yet plants are exposed to a wide range of diseases throughout their growth. Some infections appear as small spots on a leaf, while others cause yellowing, browning, or changes in its shape. These signs may seem minor at first, but they can spread and affect the rest of the plant. The damage is not limited to the appearance of a crop. It can reduce the amount that farmers harvest and lower the quality of what they sell. When similar symptoms appear across different diseases, deciding what is wrong becomes especially difficult. Understanding these visible changes is therefore an important first step in protecting plants and reducing avoidable losses.</p>
+<figure>
+<img alt="A ten by ten grid of squares in which forty squares are orange, showing that up to forty out of every hundred crops are lost to pests and diseases" src="assets/intro_waffle.png" style="max-width:420px"/>
+<figcaption><b>Figure 1.</b> Each square stands for one crop out of a hundred that could be harvested. The orange squares show the up-to-40 percent that the FAO estimates is lost to plant pests and diseases each year.<sup><a href="#ref1">[1]</a></sup></figcaption>
+</figure>
+<p>The people most exposed are smallholder farmers, who work plots of less than two hectares. Such farms make up 84 percent of the world's farms and produce about one third of the food consumed globally.<sup><a href="#ref2">[2]</a></sup> They also employ roughly two billion people.<sup><a href="#ref2">[2]</a></sup> Many of these households have no financial safety net, so a single outbreak of leaf disease can decide whether a family has enough to eat and enough to sell that year. Consumers are affected too, because crops such as tomatoes, potatoes, apples, grapes and corn travel through long supply chains before they reach a plate. Food companies, grocers and exporters feel the effects as spoiled shipments and unstable prices. Governments care because a disease that is spotted early in one valley can be contained, while one that is missed can cross borders. The FAO reports that half of all emerging plant diseases are spread by global travel and trade.<sup><a href="#ref3">[3]</a></sup> Climate change adds to the risk by creating favourable conditions for pests and diseases to settle in new areas where farmers have never met them before.<sup><a href="#ref4">[4]</a></sup></p>
+<p>The first step in protecting a crop is knowing what is wrong with it. That step is surprisingly difficult, because many diseases begin with similar signs such as spots, discoloured patches, curling edges or a dusty coating. Two different blights on a potato or tomato leaf can be confused by a newcomer, yet they call for different responses. Applying the wrong treatment wastes money, can harm the surrounding environment, and leaves the real problem untouched. Trained advisers can usually tell the difference, but there are not nearly enough of them. A report from the mobile industry association GSMA notes that Kenya has one agricultural extension officer for every 1,093 farms and India one for every 1,162.<sup><a href="#ref5">[5]</a></sup> The FAO recommends one officer for every 400 farms.<sup><a href="#ref5">[5]</a></sup> In practice, this means that many farmers wait days or weeks for advice, or never receive any. By then, a treatable problem may have become an outbreak.</p>
+<figure>
+<img alt="Bar chart of farms per agricultural adviser: 400 recommended by the FAO, 1,093 in Kenya and 1,162 in India" src="assets/intro_advisers.png" style="max-width:640px"/>
+<figcaption><b>Figure 2.</b> Advisers are stretched thin. The number of farms each adviser must serve is two to three times the recommended level in the two countries shown.<sup><a href="#ref5">[5]</a></sup></figcaption>
+</figure>
+<p>Surveys and other infrastructure are often lacking in developing countries, yet the mobile phone has become widespread.<sup><a href="#ref2">[2]</a></sup> A phone camera turns every farmer into someone who can collect a clear record of a sick plant in a few seconds. Several services already let farmers photograph a leaf and receive a diagnosis along with a treatment plan.<sup><a href="#ref2">[2]</a></sup> One of them, Plantix, estimated that it identified a crop's disease correctly more than 90 percent of the time, while noting that an overall accuracy figure is hard to pin down.<sup><a href="#ref6">[6]</a></sup> These tools do not replace advisers; they extend the reach of advice to places advisers cannot visit. The idea is simple for the farmer, yet it rests on a hard question about what a single photograph can reveal. A leaf photo shows colour, shape, texture and the pattern of damage, and trained people read all four at once. If a computer could learn to read those same cues reliably, a farmer's phone could act as a first-line plant doctor. That is the question this project investigates, using thousands of labelled leaf photographs.</p>
+<p>The photographs used here come from PlantVillage, an open collection of 54,306 leaf images covering 14 crop species and 26 diseases.<sup><a href="#ref7">[7]</a></sup> Each photo shows a single leaf laid on a plain surface, labelled by crop and by condition. Some labels describe healthy leaves, which matter just as much as the sick ones, since a tool that raises false alarms is quickly ignored. Others name a specific illness, such as apple scab, grape black rot, potato early blight or tomato late blight. Each illness leaves its own signature, from the dark scabs on apple leaves to the dry brown patches of a blighted tomato. Some conditions are so distinctive that a photograph alone is persuasive. Others differ from their look-alikes only in the size, colour or arrangement of small spots. The figure below gives a feel for the range, with healthy leaves in the top row and diseased leaves in the bottom row. Looking at these images carefully is the first step in appreciating why the problem is both worthwhile and difficult.</p>
+<figure>
+<img alt="Eight leaf photographs: healthy tomato, apple, grape and potato leaves above, and diseased leaves with blight, scab, black rot and early blight below" src="assets/intro_collage.png"/>
+<figcaption><b>Figure 3.</b> Real photographs from the project's data. Healthy leaves (top, teal frames) are uniformly green. The diseased leaves (bottom, orange frames) show the damage a farmer would look for: browning, scabs, dark rot spots and ringed lesions.</figcaption>
+</figure>
+<p>Getting such a diagnosis right carries consequences in both directions. A false alarm can lead a farmer to spray chemicals that were never needed, adding cost and burdening soil and water. A missed disease lets an infection spread unchecked to neighbouring plants and fields. A trustworthy tool must therefore be accurate overall and honest about the situations where it is unsure. It must also work in the messy conditions of a real farm, where light is uneven, hands are shaky and backgrounds are cluttered, rather than only in a tidy laboratory. Equally important is access, because advice that needs fast internet or expensive equipment will not reach the farmers who need it most. Researchers, agricultural agencies, app developers and farming cooperatives all have a stake in knowing how far photo-based help can be trusted. This project looks at that question from the practical side, asking how well a computer can name the crop and the condition from a single leaf photo, how it fails, and what that means for people in the field.</p>
+<h3>Sources for the Introduction</h3>
+<ol class="refs">
+<li id="ref1">FAO. <i>Plant Production and Protection: Facts and Figures.</i> <a href="https://www.fao.org/plant-production-protection/about/">fao.org/plant-production-protection/about</a></li>
+<li id="ref2">UNCCD Library. <i>Mapping Crops with Smartphone Crowdsourcing, Satellite Imagery, and Deep Learning.</i> <a href="https://www.unccd.int/resources/unccd-library/mapping-crops-smartphone-crowdsourcing-satellite-imagery-and-deep-learning">unccd.int</a></li>
+<li id="ref3">FAO (2021). <i>Climate change fans spread of pests and threatens plants and crops.</i> <a href="https://sfcs.fao.org/newsroom/detail/Climate-change-fans-spread-of-pests-and-threatens-plants-and-crops-new-FAO-study/en">fao.org newsroom</a></li>
+<li id="ref4">FAO. <i>Five ways climate change is intensifying the threats to plant health.</i> <a href="https://www.fao.org/newsroom/story/Five-ways-climate-change-is-intensifying-the-threats-to-plant-health/en">fao.org newsroom</a></li>
+<li id="ref5">GSMA. <i>Detecting and managing crop pests and diseases with AI: Insights from Plantix.</i> <a href="https://www.gsma.com/solutions-and-impact/connectivity-for-good/mobile-for-development/programme/agritech/detecting-and-managing-crop-pests-and-diseases-with-ai-insights-from-plantix/">gsma.com</a></li>
+<li id="ref6">Harvard Business School D3. <i>Plantix: Bringing Crop Science Machine Learning to Millions.</i> <a href="https://d3.harvard.edu/platform-digit/submission/plantix-bringing-crop-science-machine-learning-to-millions/">d3.harvard.edu</a></li>
+<li id="ref7">PlantVillage Dataset repository README. <a href="https://github.com/spMohanty/PlantVillage-Dataset">github.com/spMohanty/PlantVillage-Dataset</a>; Mohanty, Hughes and Salathé (2016), <i>Using Deep Learning for Image-Based Plant Disease Detection</i>, Frontiers in Plant Science, doi 10.3389/fpls.2016.01419.</li>
+</ol>
+</section>
+<section class="tab" id="data">
+<h2>Data and Preparation</h2>
+<p class="lead">From 54,305 leaf photographs on GitHub to a curated set of 6,871 labelled images. The preparation steps, group assignments, and evaluation records are documented alongside the results.</p>
+<div class="stats">
+<div class="stat"><div class="v">6,871</div><div class="l">clean leaf photographs (256 x 256 colour)</div></div>
+<div class="stat"><div class="v">38</div><div class="l">classes: 14 crops, healthy or one of 26 diseases</div></div>
+<div class="stat"><div class="v">1,331</div><div class="l">distinct physical leaves (leaf groups)</div></div>
+<div class="stat"><div class="v o">0</div><div class="l">leaves shared between training, validation and test</div></div>
+</div>
+<h3>1. Gathering the raw data</h3>
+<p>The photographs come from the public PlantVillage dataset, hosted on GitHub.<sup><a href="#dref1">[1]</a></sup> The repository holds 54,305 colour photographs in 38 folders named <code>Crop___Condition</code>, plus separate grayscale and background-removed copies that this project does not use. A second set of files in the same repository, the <i>leaf maps</i>, records which photographs show the same physical leaf. That information is easy to overlook but turns out to matter a great deal, as the splitting section explains.</p>
+<p>A neural network can be trained on a CPU only if the dataset is of moderate size, so the project works with a balanced subset. For every class, whole leaves were drawn at random (fixed random seed 42) until the class held at least 180 photographs; small classes were taken completely. The script <a href="code/01_download.py.txt"><code>01_download.py</code></a> lists the repository with a partial <code>git clone</code>, applies the sampling rule, and downloads each photo from its raw GitHub address. The downloaded list, with every photo's source address, is <a href="data/manifest_raw.csv"><code>manifest_raw.csv</code></a>.</p>
+<figure>
+<img alt="Flow chart: 54,305 photos listed, 6,877 downloaded, 6,877 readable, 6,876 after exact duplicates, 6,871 after near duplicates, then a 70/15/15 split" src="assets/data_pipeline.png"/>
+<figcaption><b>Figure D1.</b> The data pipeline. Each box shows how many photographs remain after the step described beneath it.</figcaption>
+</figure>
+<h3>2. Cleaning</h3>
+<p>Real data arrives with surprises, so each photograph passed a series of checks (script <a href="code/02_clean.py.txt"><code>02_clean.py</code></a>). The complete tally is saved in <a href="data/cleaning_log.json"><code>cleaning_log.json</code></a>.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Check</th><th>How it works</th><th class="num">Photos affected</th></tr></thead>
+<tbody>
+<tr><td>Unreadable or corrupt files</td><td>Open and fully decode each JPEG as RGB</td><td class="num">0</td></tr>
+<tr><td>Unexpected size</td><td>Every photo should be 256 x 256 pixels</td><td class="num">0</td></tr>
+<tr><td>Exact duplicates</td><td>Identical file contents (MD5 fingerprint); keep the first</td><td class="num">1 removed</td></tr>
+<tr><td>Near duplicates</td><td>64-bit "difference hash" of a tiny grayscale copy; photos within 3 differing bits are the same picture; keep one</td><td class="num">5 removed</td></tr>
+<tr><td>Conflicting labels</td><td>Near-duplicate pairs that carry different class labels</td><td class="num">0</td></tr>
+<tr><td>Photos kept</td><td></td><td class="num"><b>6,871</b></td></tr>
+</tbody></table></div>
+<div class="callout warn">
+<p><b>A hidden trap found along the way.</b> Some file names end in <code>copy.jpg</code> or <code>copy 2.jpg</code>, for example <code>R.S_HL 8315 copy 2.jpg</code>. These are re-saved copies of another photograph, usually rotated or flipped, so the duplicate check above cannot see them. My first grouping rule read the "2" as a photo number and lumped 571 healthy corn photographs into a single fake leaf. Stripping the <code>copy</code> suffix first fixes it, and the copies now stay with their originals. Without this fix, copies could have ended up on both sides of the train/test split and quietly inflated the accuracy.</p>
+</div>
+<h3>3. Preparing the labels</h3>
+<p>Each folder name is split into a crop (for example Tomato) and a condition (for example Late blight or healthy). Every combination receives an integer label from 0 to 37, and a separate flag records whether the leaf is healthy. This allows the same predictions to be judged at three levels: the exact class, the crop alone, and healthy versus diseased. The full list is in <a href="data/classes.csv"><code>classes.csv</code></a> and below.</p>
+<details><summary>Show the 38 classes with their photo counts per split</summary>
+<div class="tablewrap" style="border:0;margin-bottom:6px"><table>
+<thead><tr><th class="num">Label</th><th>Crop</th><th>Condition</th><th class="num">Train</th><th class="num">Val</th><th class="num">Test</th><th class="num">Total</th></tr></thead>
+<tbody><tr><td class="num">0</td><td>Apple</td><td>Apple scab</td><td class="num">129</td><td class="num">27</td><td class="num">27</td><td class="num">183</td></tr><tr><td class="num">1</td><td>Apple</td><td>Black rot</td><td class="num">125</td><td class="num">30</td><td class="num">26</td><td class="num">181</td></tr><tr><td class="num">2</td><td>Apple</td><td>Cedar apple rust</td><td class="num">128</td><td class="num">28</td><td class="num">27</td><td class="num">183</td></tr><tr><td class="num">3</td><td>Apple</td><td>healthy</td><td class="num">126</td><td class="num">26</td><td class="num">31</td><td class="num">183</td></tr><tr><td class="num">4</td><td>Blueberry</td><td>healthy</td><td class="num">128</td><td class="num">30</td><td class="num">24</td><td class="num">182</td></tr><tr><td class="num">5</td><td>Cherry</td><td>Powdery mildew</td><td class="num">130</td><td class="num">34</td><td class="num">30</td><td class="num">194</td></tr><tr><td class="num">6</td><td>Cherry</td><td>healthy</td><td class="num">129</td><td class="num">26</td><td class="num">26</td><td class="num">181</td></tr><tr><td class="num">7</td><td>Corn</td><td>Cercospora leaf spot Gray leaf spot</td><td class="num">128</td><td class="num">28</td><td class="num">27</td><td class="num">183</td></tr><tr><td class="num">8</td><td>Corn</td><td>Common rust</td><td class="num">128</td><td class="num">25</td><td class="num">28</td><td class="num">181</td></tr><tr><td class="num">9</td><td>Corn</td><td>Northern Leaf Blight</td><td class="num">128</td><td class="num">28</td><td class="num">26</td><td class="num">182</td></tr><tr><td class="num">10</td><td>Corn</td><td>healthy</td><td class="num">127</td><td class="num">32</td><td class="num">25</td><td class="num">184</td></tr><tr><td class="num">11</td><td>Grape</td><td>Black rot</td><td class="num">124</td><td class="num">28</td><td class="num">28</td><td class="num">180</td></tr><tr><td class="num">12</td><td>Grape</td><td>Esca (Black Measles)</td><td class="num">124</td><td class="num">28</td><td class="num">28</td><td class="num">180</td></tr><tr><td class="num">13</td><td>Grape</td><td>Leaf blight (Isariopsis Leaf Spot)</td><td class="num">124</td><td class="num">28</td><td class="num">28</td><td class="num">180</td></tr><tr><td class="num">14</td><td>Grape</td><td>healthy</td><td class="num">125</td><td class="num">29</td><td class="num">25</td><td class="num">179</td></tr><tr><td class="num">15</td><td>Orange</td><td>Haunglongbing (Citrus greening)</td><td class="num">129</td><td class="num">28</td><td class="num">27</td><td class="num">184</td></tr><tr><td class="num">16</td><td>Peach</td><td>Bacterial spot</td><td class="num">126</td><td class="num">28</td><td class="num">27</td><td class="num">181</td></tr><tr><td class="num">17</td><td>Peach</td><td>healthy</td><td class="num">129</td><td class="num">27</td><td class="num">27</td><td class="num">183</td></tr><tr><td class="num">18</td><td>Pepper (bell)</td><td>Bacterial spot</td><td class="num">130</td><td class="num">29</td><td class="num">25</td><td class="num">184</td></tr><tr><td class="num">19</td><td>Pepper (bell)</td><td>healthy</td><td class="num">125</td><td class="num">27</td><td class="num">27</td><td class="num">179</td></tr><tr><td class="num">20</td><td>Potato</td><td>Early blight</td><td class="num">124</td><td class="num">28</td><td class="num">28</td><td class="num">180</td></tr><tr><td class="num">21</td><td>Potato</td><td>Late blight</td><td class="num">124</td><td class="num">28</td><td class="num">28</td><td class="num">180</td></tr><tr><td class="num">22</td><td>Potato</td><td>healthy</td><td class="num">104</td><td class="num">24</td><td class="num">24</td><td class="num">152</td></tr><tr><td class="num">23</td><td>Raspberry</td><td>healthy</td><td class="num">125</td><td class="num">25</td><td class="num">31</td><td class="num">181</td></tr><tr><td class="num">24</td><td>Soybean</td><td>healthy</td><td class="num">126</td><td class="num">26</td><td class="num">31</td><td class="num">183</td></tr><tr><td class="num">25</td><td>Squash</td><td>Powdery mildew</td><td class="num">126</td><td class="num">27</td><td class="num">27</td><td class="num">180</td></tr><tr><td class="num">26</td><td>Strawberry</td><td>Leaf scorch</td><td class="num">126</td><td class="num">25</td><td class="num">28</td><td class="num">179</td></tr><tr><td class="num">27</td><td>Strawberry</td><td>healthy</td><td class="num">124</td><td class="num">28</td><td class="num">28</td><td class="num">180</td></tr><tr><td class="num">28</td><td>Tomato</td><td>Bacterial spot</td><td class="num">124</td><td class="num">28</td><td class="num">28</td><td class="num">180</td></tr><tr><td class="num">29</td><td>Tomato</td><td>Early blight</td><td class="num">125</td><td class="num">28</td><td class="num">27</td><td class="num">180</td></tr><tr><td class="num">30</td><td>Tomato</td><td>Late blight</td><td class="num">128</td><td class="num">27</td><td class="num">27</td><td class="num">182</td></tr><tr><td class="num">31</td><td>Tomato</td><td>Leaf Mold</td><td class="num">124</td><td class="num">28</td><td class="num">28</td><td class="num">180</td></tr><tr><td class="num">32</td><td>Tomato</td><td>Septoria leaf spot</td><td class="num">125</td><td class="num">28</td><td class="num">28</td><td class="num">181</td></tr><tr><td class="num">33</td><td>Tomato</td><td>Spider mites Two-spotted spider mite</td><td class="num">124</td><td class="num">28</td><td class="num">28</td><td class="num">180</td></tr><tr><td class="num">34</td><td>Tomato</td><td>Target Spot</td><td class="num">128</td><td class="num">27</td><td class="num">27</td><td class="num">182</td></tr><tr><td class="num">35</td><td>Tomato</td><td>Tomato Yellow Leaf Curl Virus</td><td class="num">129</td><td class="num">26</td><td class="num">26</td><td class="num">181</td></tr><tr><td class="num">36</td><td>Tomato</td><td>Tomato mosaic virus</td><td class="num">130</td><td class="num">28</td><td class="num">25</td><td class="num">183</td></tr><tr><td class="num">37</td><td>Tomato</td><td>healthy</td><td class="num">124</td><td class="num">28</td><td class="num">28</td><td class="num">180</td></tr></tbody></table></div></details>
+<h3>4. Splitting by leaf, not by photo</h3>
+<p>The photographs were split 70 percent for training, 15 percent for validation (used to choose settings and stop training at the right moment) and 15 percent for the final test. The split is done per class and per <i>leaf group</i>. If photographs of one leaf appeared in both training and test sets, a model could score well simply by recognising that particular leaf, which says nothing about how it would treat a new plant. This kind of leak is common in published plant-disease results. The leaf maps cover 31 of the 38 classes (935 leaf groups). For the other 7 classes, photos with consecutive numbers (blocks of five) are treated as one leaf, which is a conservative stand-in (396 groups). A programmed check confirms that no leaf group appears in more than one split.</p>
+<figure>
+<img alt="Two grids of coloured squares comparing a random split, where one leaf's photos are spread over train, validation and test, with a leaf-aware split where each leaf stays in one set" src="assets/data_split_schematic.png"/>
+<figcaption><b>Figure D2.</b> Why the split is made by leaf. Each row is one leaf and each square one photo of it. Left: a random split lets the test set contain near-copies of training photos. Right: the leaf-aware split used in this project.</figcaption>
+</figure>
+<div class="tablewrap"><table>
+<thead><tr><th>Split</th><th class="num">Photos</th><th class="num">Share</th><th class="num">Leaf groups</th><th>Purpose</th></tr></thead>
+<tbody><tr><td>train</td><td class="num">4,782</td><td class="num">69.6%</td><td class="num">890</td><td>Learn the model's numbers</td></tr><tr><td>val</td><td class="num">1,053</td><td class="num">15.3%</td><td class="num">220</td><td>Choose settings, stop training at the right time</td></tr><tr><td>test</td><td class="num">1,036</td><td class="num">15.1%</td><td class="num">221</td><td>Final, one-time honest score</td></tr></tbody></table></div>
+<h3>5. Looking at the data</h3>
+<p>Before modelling, the cleaned data was explored for balance, quality and surprises. The classes are close to balanced, with 152 to 194 photos each, so plain accuracy is a fair headline number and no resampling was needed. The mix is 2,147 healthy and 4,724 diseased photos because most crops have several diseases but only one healthy class.</p>
+<figure>
+<img alt="Horizontal bar chart of photos per class for all 38 classes, healthy classes in teal and diseased in orange" src="assets/data_class_counts.png" style="max-width:720px"/>
+<figcaption><b>Figure D3.</b> Photos per class after cleaning.</figcaption>
+</figure>
+<figure>
+<img alt="Six photographs of one leaf taken from slightly different angles" src="assets/data_same_leaf.png"/>
+<figcaption><b>Figure D4.</b> One leaf group: six photographs of the same physical leaf. Keeping such groups together is what the leaf-aware split does.</figcaption>
+</figure>
+<figure>
+<img alt="Two histograms of photo brightness and sharpness for healthy and diseased photos" src="assets/data_brightness_sharpness.png"/>
+<figcaption><b>Figure D5.</b> Brightness and sharpness are similar for healthy and diseased photos, so a model cannot cheat by reading these simple properties. The average grey level is 119 out of 255.</figcaption>
+</figure>
+<div class="callout">
+<p><b>A limit to keep in mind.</b> Every photograph shows one leaf on a plain grey or coloured surface under steady light. That makes the data tidy, but real farm photos are messier. The Results tab therefore includes a stress test that simulates dim light, blur, noise and obstructions.</p>
+</div>
+<div class="evidence-block"><details><summary>Data sources and preparation files</summary>
+<p>Source files and supporting records are available here for reproducibility.</p>
+<ul class="dl">
+<li><a href="data/manifest_raw.csv">manifest_raw.csv</a><span>Raw data: the 6,877 photographs downloaded, with leaf group and source address</span></li>
+<li><a href="data/manifest_clean.csv">manifest_clean.csv</a><span>Cleaned data: 6,871 photographs with labels, leaf group, split and image statistics</span></li>
+<li><a href="data/classes.csv">classes.csv</a><span>The 38 classes: label number, crop, condition, count</span></li>
+<li><a href="data/cleaning_log.json">cleaning_log.json</a><span>Counts from every cleaning step</span></li>
+<li><a href="data/file_list.txt">file_list.txt</a><span>All 54,305 photo paths in the source repository</span></li>
+<li><a href="https://github.com/spMohanty/PlantVillage-Dataset/tree/master/leaf_grouping/filtered_leafmaps">leaf maps (GitHub)</a><span>The 31 leaf-map CSV files that say which photos show the same leaf (read by <code>01_download.py</code>)</span></li>
+<li><a href="https://github.com/spMohanty/PlantVillage-Dataset">Source repository (GitHub)</a><span>Original raw photographs, which <code>01_download.py</code> fetches</span></li>
+<li><a href="code/01_download.py.txt">01_download.py</a> and <a href="code/02_clean.py.txt">02_clean.py</a><span>Code that gathers and cleans</span></li>
+</ul></details></div>
+<ol class="refs">
+<li id="dref1">Mohanty, S. P., Hughes, D. P. and Salathé, M. (2016). Using Deep Learning for Image-Based Plant Disease Detection. <i>Frontiers in Plant Science</i>, 7:1419. Data: <a href="https://github.com/spMohanty/PlantVillage-Dataset">github.com/spMohanty/PlantVillage-Dataset</a></li>
+</ol>
+</section>
+<section class="tab" id="analysis">
+<h2>Analysis: Models and Methods</h2>
+<p class="lead">One question, four contenders: given a leaf photograph, which of the 38 crop-and-condition classes is it? Three neural networks and one simple non-neural baseline were trained on identical data and judged on identical, unseen leaves.</p>
+<h3>1. What is predicted, and how success is judged</h3>
+<p>Each model receives one photograph and returns 38 probabilities, one per class. The class with the highest probability is its answer. The same answer can be graded at three levels, which matter differently to a farmer: the exact class (crop and condition), the crop alone, and the simple question of healthy versus diseased.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Measure</th><th>Plain-language meaning</th></tr></thead>
+<tbody>
+<tr><td>Accuracy</td><td>Share of test photos where the top answer is exactly right. Reported with a 95% confidence interval (Wilson method), because 1,036 test photos is a finite sample.</td></tr>
+<tr><td>Top-3 accuracy</td><td>Share of test photos where the right answer is among the model's three best guesses. Relevant for an app that shows a short list.</td></tr>
+<tr><td>Macro F1</td><td>Average score over classes that balances false alarms against misses, so rare mix-ups count as much as common ones.</td></tr>
+<tr><td>Confusion matrix</td><td>A table of true class against predicted class that shows exactly which diseases get mistaken for which.</td></tr>
+<tr><td>Diseased recall</td><td>Of the truly diseased leaves, the share that were not called healthy. The costly error is a missed disease.</td></tr>
+<tr><td>Stress test</td><td>Accuracy after degrading the test photos in ways a phone camera would (dim, glare, blur, noise, a finger in front of the lens, a tilt, heavy compression). No retraining.</td></tr>
+<tr><td>Grad-CAM heat-maps</td><td>A picture of where in the photo a network "looked" when it decided, used to check that it studies the leaf and not the background.</td></tr>
+</tbody></table></div>
+<h3>2. The four contenders at a glance</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Model</th><th>Where its knowledge comes from</th><th class="num">Trainable numbers</th><th>Input</th></tr></thead>
+<tbody>
+<tr><td><b>Baseline</b>: colour summary + logistic regression</td><td>Leaf colours only, no neural network</td><td class="num">2,698</td><td>128 x 128</td></tr>
+<tr><td><b>Model 1</b>: CNN from scratch</td><td>Only the 4,782 training photos</td><td class="num">583,366</td><td>96 x 96</td></tr>
+<tr><td><b>Model 2</b>: ResNet50 frozen + new classifier</td><td>1.2 million everyday photos (ImageNet), then a small classifier on leaves</td><td class="num">534,310</td><td>160 x 160</td></tr>
+<tr><td><b>Model 3</b>: ResNet50 with last stage fine-tuned</td><td>ImageNet knowledge, last stage adapted to leaves</td><td class="num">15,031,334</td><td>160 x 160</td></tr>
+</tbody></table></div>
+<h3>3. Baseline: colour only</h3>
+<p>Before using neural networks, it is worth asking how far simple colour statistics can go, since diseased leaves are often browner or yellower. Each photo is reduced to 70 numbers (a coarse colour histogram plus average and spread of each colour channel), and a logistic regression, which has no hidden layers, learns one weight vector per class. If the neural networks do not clearly beat this, the extra complexity is not justified. Code: <a href="code/04_baseline.py.txt"><code>04_baseline.py</code></a>.</p>
+<figure><img alt="Pipeline diagram of the baseline: photo, colour summary, standardise, logistic regression, 38 probabilities" src="assets/arch_baseline.png"/>
+<figcaption><b>Figure A1.</b> The baseline pipeline.</figcaption></figure>
+<h3>4. Model 1: a convolutional neural network trained from scratch</h3>
+<p>A convolutional neural network (CNN) reads an image the way a magnifying glass sweeps a page. Small filters of 3 x 3 numbers slide over the photo, and at each position they report how strongly a pattern such as an edge, a spot or a texture is present. The figure shows three hand-made filters applied to a real diseased leaf. In a CNN the filter values are not hand-made: they are learned from the training photos, so the network invents the patterns that help it tell diseases apart. Early layers find simple edges and colours, and deeper layers combine them into larger shapes such as lesions or leaf margins.</p>
+<figure><img alt="A diseased grape leaf and three filtered versions highlighting vertical edges, horizontal edges and spots" src="assets/analysis_convolution.png"/>
+<figcaption><b>Figure A2.</b> What a convolution does. Each filter (small grid at lower left of each panel) lights up a different kind of pattern. A CNN learns hundreds of such filters on its own.</figcaption></figure>
+<p>Model 1 stacks four stages of such filters (32, 64, 128 and 256 filters, with one convolution in the first and last stages and two in the middle ones), each followed by batch normalisation (which keeps the numbers in a healthy range during training), a ReLU activation (which keeps only positive responses) and, in the first three stages, a max-pooling step that halves the picture size. A global average pooling layer then summarises each of the 256 final maps by one number, a dropout layer randomly mutes 40 percent of them during training to discourage memorising, and a final layer with a softmax turns the result into 38 probabilities. During training only, photos are randomly flipped, rotated, zoomed and re-lit, so the network sees many variations of each leaf. Code: <a href="code/05_scratch_cnn.py.txt"><code>05_scratch_cnn.py</code></a>.</p>
+<figure><img alt="Architecture diagram of the CNN: input, augmentation, four convolutional stages, pooling and dropout, dense output" src="assets/arch_scratch_cnn.png"/>
+<figcaption><b>Figure A3.</b> Architecture of Model 1. Blue boxes hold the convolutional layers.</figcaption></figure>
+<h3>5. Models 2 and 3: transfer learning with a pretrained ResNet50</h3>
+<p>People do not learn to see from scratch each time they meet a new subject; a botanist's eye builds on a lifetime of seeing edges, textures and shapes. Transfer learning gives a network the same head start. ResNet50, a 50-layer network, was trained by others on ImageNet, a collection of about 1.2 million everyday photographs, and its filters already respond to generally useful visual patterns. Here those pretrained weights were loaded from the public Keras release,<sup><a href="#aref1">[1]</a></sup> after mapping the original layer names onto the current Keras layers (code in <a href="code/common.py.txt"><code>common.py</code></a>). A check confirmed the transfer worked: on 172 random leaves, simple nearest-neighbour matching of the pretrained features was right 65 percent of the time, against 25 percent for the same network with random weights.</p>
+<p>ResNet's key idea is the residual block: each group of convolutions is bypassed by a shortcut that carries the input forward unchanged and adds it to the result. Shortcuts let very deep networks train reliably, because information and learning signals always have a short path through the network.</p>
+<div class="grid2">
+<figure><img alt="Diagram of a residual block with three convolutions and a shortcut around them" src="assets/arch_residual_block.png"/><figcaption><b>Figure A4.</b> A residual block. The shortcut adds the block's input back to its output.</figcaption></figure>
+<div class="prose">
+<h4>Two ways to reuse ResNet50</h4>
+<p><b>Model 2 (frozen).</b> The whole ResNet50 is left untouched. Each leaf becomes a list of 2,048 numbers describing it, and only a small new classifier (256 hidden units, dropout, 38 outputs) is trained on top.</p>
+<p><b>Model 3 (fine-tuned).</b> The last ResNet stage (conv5, three residual blocks) is also retrained on leaves, starting from its ImageNet weights, with a gentle learning rate (cosine decay from 0.0002). Its normalisation statistics are held fixed, which is steadier on a small dataset.</p>
+</div></div>
+<figure><img alt="ResNet50 stage diagram with the frozen stages in blue, the conv5 stage in orange and the new classifier head in teal" src="assets/arch_resnet_transfer.png"/>
+<figcaption><b>Figure A5.</b> ResNet50 as used here. Blue stages are pretrained and frozen in both models; conv5 (orange) is re-trained only in Model 3; the teal head is new in both. Because the frozen part never changes, its output was computed once per photo and cached, which is what makes training possible on a CPU. Consequently Models 2 and 3 are trained without random photo augmentation.</figcaption></figure>
+<p>Code: <a href="code/06_transfer.py.txt"><code>06_transfer.py</code></a>.</p>
+<h3>6. Training protocol</h3>
+<div class="tablewrap"><table>
+<thead><tr><th></th><th>Model 1</th><th>Model 2</th><th>Model 3</th></tr></thead>
+<tbody>
+<tr><td>Optimiser</td><td>Adam, cosine decay from 0.001 to 0.00001</td><td>Adam, 0.001, halved when stalled</td><td>Adam, cosine decay from 0.0002</td></tr>
+<tr><td>Loss</td><td colspan="3">Cross-entropy over 38 classes</td></tr>
+<tr><td>Batch size</td><td>64</td><td>64</td><td>32</td></tr>
+<tr><td>Epochs</td><td>18 (weights of the best validation epoch kept)</td><td>up to 60, same stopping rule</td><td>8 (fixed)</td></tr>
+<tr><td>Augmentation</td><td>flip, rotate, zoom, brightness, contrast</td><td>none (cached features)</td><td>none (cached features)</td></tr>
+<tr><td>Regularisation</td><td>BatchNorm (momentum 0.9), dropout 0.4</td><td>dropout 0.3 and 0.4</td><td>dropout 0.4, frozen BatchNorm</td></tr>
+<tr><td>Random seed</td><td colspan="3">42 for all models</td></tr>
+</tbody></table></div>
+<p>All four models use the same training, validation and test leaves. The validation set guides decisions such as when to stop. The test set was used once, after training, to produce every number on the Results tab. Software: Python 3.13, TensorFlow 2.21 with Keras 3.15, scikit-learn, Pillow, NumPy and pandas, running on two CPU cores.</p>
+<div class="evidence-block"><details><summary>Model implementation and architecture files</summary>
+<p>Source files and supporting records are available here for reproducibility.</p>
+<ul class="dl">
+<li><a href="code/04_baseline.py.txt">04_baseline.py</a><span>Colour-histogram + logistic regression</span></li>
+<li><a href="code/05_scratch_cnn.py.txt">05_scratch_cnn.py</a><span>Model 1: CNN from scratch</span></li>
+<li><a href="code/06_transfer.py.txt">06_transfer.py</a><span>Models 2 and 3: ResNet50 transfer learning</span></li>
+<li><a href="code/common.py.txt">common.py</a><span>Data loading and the ImageNet weight loader</span></li>
+<li><a href="code/07_arch_figs.py.txt">07_arch_figs.py</a><span>Draws the architecture diagrams</span></li>
+<li><a href="code/run_all.sh.txt">run_all.sh</a><span>Runs the whole project end to end</span></li>
+</ul></details></div>
+<ol class="refs"><li id="aref1">Pretrained ResNet50 (no top) weights: <a href="https://github.com/fchollet/deep-learning-models/releases/tag/v0.2">github.com/fchollet/deep-learning-models, release v0.2</a>. Architecture: He, Zhang, Ren and Sun (2016), <i>Deep Residual Learning for Image Recognition</i>, CVPR.</li></ol>
+</section>
+<section class="tab" id="results">
+<h2>Results</h2>
+<p class="lead">On 1,036 photographs of leaves the networks had never seen, the best model named the exact crop and condition correctly 91.7% of the time. Everything below is measured on that untouched test set unless stated otherwise.</p>
+<div class="stats">
+<div class="stat"><div class="v b">91.7%</div><div class="l">exact crop and condition correct (Model 3)</div></div>
+<div class="stat"><div class="v b">99.0%</div><div class="l">right answer within the top three guesses</div></div>
+<div class="stat"><div class="v b">97.7%</div><div class="l">crop named correctly</div></div>
+<div class="stat"><div class="v o">4 of 709</div><div class="l">diseased test leaves wrongly called healthy</div></div>
+</div>
+<h3>1. The scoreboard</h3>
+<p>All four models were trained on the same photos and scored on the same unseen leaves. The table gives each model's accuracy with its 95% confidence interval, and several other views of the same predictions. Training time excludes the one-off 4-minute pass that turned every photo into ResNet50 features, which Models 2 and 3 share.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Model</th><th class="num">Accuracy (95% CI)</th><th class="num">Top-3</th><th class="num">Macro F1</th><th class="num">Crop correct</th><th class="num">Healthy vs diseased</th><th class="num">Diseased caught</th><th class="num">Training time</th></tr></thead>
+<tbody><tr><td>Baseline: colour histogram + logistic regression</td><td class="num">66.7% <span style="color:var(--ink2);font-weight:400">(63.8-69.5)</span></td><td class="num">81.4%</td><td class="num">0.652</td><td class="num">72.7%</td><td class="num">91.3%</td><td class="num">94.2%</td><td class="num">0 min</td></tr><tr><td>Model 1: CNN from scratch</td><td class="num">77.9% <span style="color:var(--ink2);font-weight:400">(75.3-80.3)</span></td><td class="num">91.4%</td><td class="num">0.771</td><td class="num">85.2%</td><td class="num">95.8%</td><td class="num">96.8%</td><td class="num">23 min</td></tr><tr><td>Model 2: ResNet50 frozen + new head</td><td class="num">90.1% <span style="color:var(--ink2);font-weight:400">(88.1-91.7)</span></td><td class="num">98.6%</td><td class="num">0.900</td><td class="num">97.0%</td><td class="num">98.2%</td><td class="num">99.2%</td><td class="num">0 min</td></tr><tr class="best"><td>Model 3: ResNet50 conv5 fine-tuned</td><td class="num">91.7% <span style="color:var(--ink2);font-weight:400">(89.9-93.2)</span></td><td class="num">99.0%</td><td class="num">0.917</td><td class="num">97.7%</td><td class="num">98.5%</td><td class="num">99.4%</td><td class="num">13 min</td></tr></tbody></table></div>
+<figure><img alt="Bar chart of test accuracy: baseline 66.7, CNN from scratch 77.9, frozen ResNet50 90.1, fine-tuned ResNet50 91.7 percent" src="assets/res_model_comparison.png" style="max-width:760px"/>
+<figcaption><b>Figure R1.</b> Test accuracy of the four models. Error bars are 95% confidence intervals.</figcaption></figure>
+<p class="prose">Colour alone gets two thirds of the way (66.7%), which shows how much the problem depends on colour but also that it needs more than that. Every neural network beats the baseline. Reusing knowledge from ImageNet clearly pays off: the two ResNet50 models are 12 to 14 points ahead of the CNN that learned only from leaves, and the frozen one trained in under a minute instead of 23. Fine-tuning the last ResNet stage (Model 3) scores 91.7% against 90.1% for the frozen version. Fine-tuning corrected 47 photos that the frozen model got wrong and broke 30 that it got right, and an exact paired test (McNemar) gives p = 0.068. The two confidence intervals overlap, so this project cannot claim the gain is real. It costs 28 times more trainable numbers, so the frozen model is the better value if simplicity matters.</p>
+<div class="callout warn"><p><b>Honest note on Model 1.</b> The from-scratch CNN was tuned lightly, because a CPU limits how many experiments fit. The first attempt, with a stepwise learning-rate schedule and early stopping, scored only 68.9% on the test set because its validation curve was erratic and training stopped at an unlucky epoch. A second attempt with a smooth learning-rate decay, reported above, scored 77.9%. A larger network, more photos or longer training would likely narrow the gap, so read Model 1 as "a CNN with the same small budget" and not as the ceiling for training from scratch.</p></div>
+<h3>2. How training went</h3>
+<figure><img alt="Three line charts of training and validation accuracy per epoch for the three neural networks" src="assets/res_training_curves.png"/>
+<figcaption><b>Figure R2.</b> Accuracy on the training photos (orange) and on the validation leaves (blue) after each epoch.</figcaption></figure>
+<p class="prose">Model 1 keeps improving on its training photos, reaching about 91%, while its validation accuracy wobbles between 45% and 80% after the first few epochs. That gap shows that it partly memorises individual training leaves instead of learning rules that transfer to new ones. The ResNet models start with validation accuracy of 78 to 85% after a single epoch, since their features are already useful. Model 3 passes 99% on its training photos by the fifth epoch while validation stays near 94 to 95%, so there is little left for it to learn from this training set. The validation score (94.9% for Model 3) is a little higher than the test score (91.7%); the models were stopped and selected on validation leaves, and the test leaves are simply different leaves.</p>
+<h3>3. Which diseases get confused?</h3>
+<p class="prose">The confusion matrix compares the true condition (rows) with the network's answer (columns), shown for the best model. A perfect model would be a dark diagonal and nothing else. Here the diagonal is strong, and the few off-diagonal marks cluster in small blocks: diseases of the same crop that look alike. Tomato bacterial spot is confused with Septoria leaf spot, late blight with early blight, and two corn leaf diseases swap with each other. Seventeen of the 38 classes have an F1 score of 0.95 or higher and seven are perfect, while the weakest classes are tomato late blight (F1 0.70), bacterial spot (0.74) and early blight (0.75).</p>
+<figure><img alt="38 by 38 confusion matrix heat-map with a strong dark diagonal and a few light off-diagonal cells" src="assets/res_confusion_38.png" style="max-width:880px"/>
+<figcaption><b>Figure R3.</b> Confusion matrix of Model 3. Each row sums to 100% of that condition's test photos. The raw counts are in <a href="results/confusion_matrix_38_best.csv">confusion_matrix_38_best.csv</a>.</figcaption></figure>
+<div class="grid2">
+<figure><img alt="Bar chart of the eight most frequent mix-ups" src="assets/res_top_confusions.png"/><figcaption><b>Figure R4.</b> The eight most frequent mix-ups (true condition to predicted condition).</figcaption></figure>
+<figure><img alt="Confusion matrix between the 14 crops" src="assets/res_confusion_crop.png"/><figcaption><b>Figure R5.</b> Naming the plant is much easier than naming the disease: 97.7% of test photos get the right crop.</figcaption></figure>
+</div>
+<figure><img alt="Dot plot of F1 score for each of the 38 classes for Model 1 and Model 3" src="assets/res_per_class_f1.png" style="max-width:680px"/>
+<figcaption><b>Figure R6.</b> F1 score per class. Each line joins the CNN from scratch (orange) with the fine-tuned ResNet50 (blue); the gain is largest for diseases that the small CNN finds hard.</figcaption></figure>
+<h3>4. The question that matters most: healthy or sick?</h3>
+<p class="prose">Collapsing the 38 classes into healthy versus diseased shows the costly error, a sick leaf declared healthy. Model 3 missed 4 of 709 diseased leaves (0.6%) and raised a false alarm on 12 of 327 healthy leaves (3.7%). The simple colour baseline misses 41 diseased leaves, ten times as many. Most of the best model's mistakes therefore swap one disease for another and not a disease for health, and both of those are far less harmful than a missed outbreak.</p>
+<figure><img alt="Four two-by-two confusion matrices for healthy versus diseased, one per model" src="assets/res_confusion_healthy.png"/>
+<figcaption><b>Figure R7.</b> Healthy versus diseased for every model (counts and row percentages).</figcaption></figure>
+<h3>5. Can the model's confidence be trusted?</h3>
+<p class="prose">Model 3 was at least 90% sure of its answer on 951 of the 1,036 test photos, and it was right on 95.6% of them. On the 85 photos where it was less sure, it was right only 48.2% of the time. A "not sure, ask an adviser" warning below 90% confidence would therefore have flagged 44 of its 86 mistakes. The other 42 mistakes came with 90% or more confidence, so a confident answer is a good sign, not a guarantee.</p>
+<h3>6. The stress test: would it survive a farmer's phone?</h3>
+<p class="prose">The test photographs were taken in steady light on a plain background, which real fields do not offer. To see how the networks cope, each test photo was degraded in seven ways (examples below) and all three networks were scored again without any retraining.</p>
+<figure><img alt="One test leaf shown under eight conditions: original, dim, glare, blurry, noisy, finger over lens, tilted and heavily compressed" src="assets/res_perturbation_examples.png"/><figcaption><b>Figure R8.</b> One test leaf under each condition.</figcaption></figure>
+<figure><img alt="Grouped bar chart of accuracy for the three networks under eight photo conditions" src="assets/res_robustness.png"/><figcaption><b>Figure R9.</b> Accuracy under degraded photo conditions.</figcaption></figure>
+<div class="tablewrap"><table>
+<thead><tr><th>Condition</th><th class="num">Model 1: CNN from scratch</th><th class="num">Model 2: frozen ResNet50</th><th class="num">Model 3: fine-tuned ResNet50</th></tr></thead>
+<tbody><tr><td>Original</td><td class="num">77.9%</td><td class="num">90.1%</td><td class="num">91.7%</td></tr><tr><td>Dim light</td><td class="num">17.4%</td><td class="num">80.5%</td><td class="num">85.5%</td></tr><tr><td>Bright glare</td><td class="num">46.6%</td><td class="num">76.7%</td><td class="num">84.0%</td></tr><tr><td>Blurry</td><td class="num">39.7%</td><td class="num">56.4%</td><td class="num">42.0%</td></tr><tr><td>Noisy</td><td class="num">45.4%</td><td class="num">75.0%</td><td class="num">81.7%</td></tr><tr><td>Finger over lens</td><td class="num">56.9%</td><td class="num">63.4%</td><td class="num">78.8%</td></tr><tr><td>Tilted 35 degrees</td><td class="num">77.2%</td><td class="num">67.4%</td><td class="num">83.6%</td></tr><tr><td>Heavy compression</td><td class="num">51.2%</td><td class="num">71.0%</td><td class="num">71.0%</td></tr></tbody></table></div>
+<p class="prose">Every network loses accuracy, which is the main message: a score earned on tidy photos should not be quoted as field performance. Averaged over the seven degraded conditions, Model 3 kept 75.2% accuracy, Model 2 70.1% and Model 1 47.8%. The CNN from scratch is the most fragile. Dim light drops it from 77.9% to 17.4%, a far stronger darkening than its training variations covered, while both ResNet models cope with it far better (80.5% and 85.5%), and similarly with glare and noise. Blur is the exception that hurts everyone: accuracy falls to between 40% and 56%, and the fine-tuned model (42.0%) does worse than the frozen one (56.4%), a hint that adapting to sharp laboratory photos made it lean harder on fine texture. Tilting the photo shows what augmentation is worth. Model 1 practised on randomly rotated photos and loses almost nothing (77.2% against 77.9%), while Model 2, which saw no augmentation, falls from 90.1% to 67.4%. The finger patch hides about 15% of the photo and costs Model 3 about 13 points. The practical lesson is to train on photos that vary in light, angle and sharpness, and ideally on real field photos.</p>
+<h3>7. What are the networks looking at?</h3>
+<p class="prose">Grad-CAM heat-maps paint the regions that pushed a network towards its answer, with red marking the strongest push. They are a sanity check on whether a network studies the leaf or something else. For diseased leaves that were identified correctly, both networks mostly light up damaged tissue: the dark scabs on the apple leaf, the rot spots on the grape leaf, the lesions on the potato leaf and the dead brown patches of the blighted tomato leaf. That is the behaviour a plant pathologist would hope for. There are cautions too. The corn photograph has an unusual black background, and both networks also react to the dark corners, which suggests they sometimes pick up on background cues. In the two wrong apple answers the networks looked at genuine spots, so the problem is in how the evidence is weighed and not in where they look. The Model 3 maps are coarser because they come from a 10 x 10 grid of features. Heat-maps show where a network looked, not why it decided, so they support the results without proving them.</p>
+<figure><img alt="Six diseased leaves with heat-map overlays for Model 1 and Model 3 showing where each looked" src="assets/res_gradcam.png" style="max-width:900px"/>
+<figcaption><b>Figure R10.</b> Grad-CAM heat-maps (red = strongest influence). Green captions mark correct answers, red captions mark wrong ones.</figcaption></figure>
+<h3>8. A closer look at mistakes</h3>
+<p class="prose">The eight mistakes below are those where Model 3 was most confident. Some are understandable: the peach leaf has dark lesions at its edge yet was called healthy, and several tomato diseases leave small dark spots that differ only in size and spacing. Others look like labelling noise or leaves with very subtle symptoms, for example the raspberry leaf matched to a cherry leaf of similar shape. The errors are not random: they land on the same look-alike pairs that the confusion matrix shows.</p>
+<figure><img alt="Eight leaf photographs that the best model got wrong, each labelled with the true condition and the model's answer" src="assets/res_error_gallery.png"/><figcaption><b>Figure R11.</b> The most confident mistakes of Model 3. Orange frames mark errors.</figcaption></figure>
+<h3>9. Limits of these results</h3>
+<ul class="prose">
+<li>The test photos come from the same laboratory-style collection as the training photos. Field performance will be lower, as the stress test hints.</li>
+<li>One split and one random seed were used. A different split would give somewhat different numbers, and gaps of one to two points between models should not be over-read.</li>
+<li>Seven classes lack official leaf maps, so their leaf groups are an approximation. Some leakage within those classes cannot be ruled out.</li>
+<li>Only 6,871 of the 54,305 available photos were used so that training fits on a CPU. More data would help every model, probably Model 1 most.</li>
+<li>Models 2 and 3 were trained on cached features and so without photo augmentation. Models were not tuned extensively.</li>
+</ul>
+<div class="evidence-block"><details><summary>Evaluation code and supporting results</summary>
+<p>Source files and supporting records are available here for reproducibility.</p>
+<ul class="dl">
+<li><a href="code/08_evaluate.py.txt">08_evaluate.py</a><span>Metrics, confusion matrices and figures</span></li>
+<li><a href="code/09_robustness.py.txt">09_robustness.py</a><span>The stress test</span></li>
+<li><a href="code/10_gradcam.py.txt">10_gradcam.py</a><span>Grad-CAM heat-maps</span></li>
+<li><a href="results/metrics.json">metrics.json</a><span>Every number in the scoreboard</span></li>
+<li><a href="results/test_predictions.csv">test_predictions.csv</a><span>Each test photo, true class, all four models' answers and confidence</span></li>
+<li><a href="results/confusion_matrix_38_best.csv">confusion_matrix_38_best.csv</a><span>Raw 38 x 38 counts</span></li>
+<li><a href="results/robustness.json">robustness.json</a><span>Stress-test accuracies</span></li>
+<li><a href="results/scratch_cnn_history.json">scratch_cnn_history.json</a>, <a href="results/transfer_frozen_history.json">transfer_frozen_history.json</a>, <a href="results/transfer_finetune_history.json">transfer_finetune_history.json</a><span>Per-epoch training curves</span></li>
+</ul></details></div>
+</section>
+<section class="tab" id="conclusion">
+<h2>Conclusion: A Useful First Opinion, Not Yet a Replacement for a Trained Eye</h2>
+<div class="lead">A computer can already name the crop and the disease from one leaf photograph correctly about nine times out of ten, on the controlled photographs used in this study, although that success does not guarantee the same accuracy in a field.</div>
+<p>We set out to learn whether a computer could act as a first-line plant doctor using nothing more than a single leaf photograph. We assembled nearly 6,900 photographs of healthy and diseased leaves from 14 crops and asked computer programs to name both the crop and the condition. The programs were then tested on leaves they had never seen before, kept strictly apart from the leaves used for learning. The best program named the crop and the condition correctly for about nine photos out of ten, and it named the crop correctly more than 97 times in 100. Its three best guesses contained the right answer 99 times in 100. A simple tool that looks only at colour managed about two in three, which shows that real pattern recognition is needed. A program that learned from the leaf photos alone got about three in four right. The big jump came from starting with a program that had already learned to see on more than a million everyday pictures. The main lesson of this study is therefore that borrowing existing visual experience helped more than anything else we tried.</p>
+<figure><img alt="Three horizontal bars: colour only 67 out of 100, learning from leaf photos alone 78, and starting from experienced vision then adapting 92" src="assets/concl_headline.png" style="max-width:760px"/>
+<figcaption><b>Take-home 1.</b> Experience borrowed from millions of everyday photos was worth far more than extra effort on leaf photos alone.</figcaption></figure>
+<p>Most of the best program's mistakes were between look-alike diseases of the same crop, such as the different blights and spot diseases of tomato, or two leaf diseases of corn. Only rarely did it take a sick leaf for a healthy one: 4 out of 709 diseased leaves, which is under 1 percent. It raised a false alarm more often, on 12 of 327 healthy leaves, or about 4 in 100. For a farmer a false alarm costs a closer look, while a missed disease can cost a crop, so the balance leans in the safer direction. Colour-coded maps of where the programs looked showed that they mostly focused on spots and damaged tissue, the same places a human expert would check. The programs were often very sure of themselves even when wrong, since in 42 of the 86 mistakes the program was at least 90 percent confident. When it reported lower confidence, however, it was right only about half the time, so a "not sure, please ask an adviser" message carries real information. A good app should therefore offer a short list of likely diseases and admit doubt, instead of announcing a single verdict.</p>
+<figure><img alt="Two bars: 705 of 709 sick leaves spotted as sick with 4 missed, and 315 of 327 healthy leaves called healthy with 12 false alarms" src="assets/concl_sick_healthy.png" style="max-width:760px"/>
+<figcaption><b>Take-home 2.</b> The costly error, calling a sick leaf healthy, was rare. Most errors were false alarms or one disease taken for a similar one.</figcaption></figure>
+<figure><img alt="Six diseased leaves with colour overlays showing the programs focus on spots and damaged tissue" src="assets/res_gradcam.png" style="max-width:900px"/>
+<figcaption><b>Take-home 3.</b> Where the programs looked (red = most influence). In the middle row the first program, and in the bottom row the best program, mostly focus on the damaged parts of each leaf.</figcaption></figure>
+<p>These results come from tidy photographs taken in steady light, and real farms are not tidy. When we darkened, blurred, added grain to, covered part of, or tilted the photographs, accuracy fell for every program. The best program kept about three quarters of its accuracy on average across those conditions, but it dropped to 42 out of 100 for blurry photos. The program that had learned from leaf photos alone fell hardest in dim light, from 78 correct out of 100 to only 17. In plain terms, a score earned in the laboratory should not be promised in the field. The remedy is not mysterious, because it means collecting photos in real fields, in different light and from different angles, and training on that variety. Some weaknesses are cheap to fix, as the tilted-photo test suggests, since the program that had practised on rotated pictures barely noticed the tilt. Simple advice to users, such as holding the phone steady, filling the frame with one leaf and avoiding deep shade, would also help.</p>
+<figure><img alt="Horizontal bars of the best program's accuracy under normal and messy photo conditions, from 92 for a normal photo down to 42 for a blurry photo" src="assets/concl_field.png" style="max-width:760px"/>
+<figcaption><b>Take-home 4.</b> Dim light, glare, grain and tilt cost a few points; blur costs half of the accuracy.</figcaption></figure>
+<p>For farmers the promise is faster and cheaper first advice, especially where advisers are scarce and each one serves more than a thousand farms. For advisers and agricultural agencies, such a tool could sort routine cases from the ones that deserve a visit. For app builders, the study suggests starting from programs with broad visual experience and testing them under messy conditions before release. For consumers and food businesses, earlier detection means less wasted produce and fewer unnecessary chemicals. This study also has limits: it used one dataset, one split of the data and about one eighth of the available photographs. A gap of one or two points between the two best programs may not be real, so we do not claim that one of them is better. Natural next steps are to test with phone photos taken in real fields, to add more crops and diseases, to check that the tool works equally well in different regions, and to study how farmers act on its advice. A trustworthy leaf doctor is one that is accurate, honest about its doubt and checked in the field. On this evidence a computer can already give a useful first opinion about a leaf, but it is not yet a replacement for a trained eye.</p>
+<p>One lesson from this work is that a convincing number is only the beginning of a useful answer. The strongest model was correct on most of the held-out photographs, but the remaining mistakes still matter when someone is deciding how to care for a crop. The comparison also showed that the quality of the experience a model brings to a task can matter as much as the complexity of its design. At the same time, the tests with darker and blurrier images reminded us that a leaf does not always arrive in perfect lighting. A future version should be tested on photographs collected independently in gardens and farms, with different phones, backgrounds, and growing conditions. It should also make uncertainty visible and encourage a second opinion when the image is unclear or the predicted conditions look similar. That would help turn a promising classroom experiment into a tool that people could use more responsibly. The central conclusion is therefore encouraging but measured: photographs can support early plant-health decisions, while careful validation and human judgment remain essential.</p>
+</section>
+</main>
+<footer><div class="in">
+<p>Leaf photographs: PlantVillage dataset (Hughes and Salathé, 2015; Mohanty, Hughes and Salathé, 2016). All figures and analyses on this site were produced for this project.</p>
+</div></footer>
+<script>
+(function(){
+  var tabs=["introduction","data","analysis","results","conclusion"];
+  function show(){
+    var id=(location.hash||"").replace("#","");
+    if(tabs.indexOf(id)<0){id=tabs[0];}
+    tabs.forEach(function(t){
+      var s=document.getElementById(t); if(s){s.classList.toggle("on",t===id);}
+    });
+    document.querySelectorAll("nav.tabs a").forEach(function(a){
+      if(a.dataset.tab===id){a.setAttribute("aria-current","page");}else{a.removeAttribute("aria-current");}
+    });
+    window.scrollTo(0,0);
+  }
+  window.addEventListener("hashchange",show); show();
+})();
+</script>
+</body>
+</html>

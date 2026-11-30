@@ -1,0 +1,85 @@
+<section class="tab" id="results">
+<h2>Results</h2>
+<p class="lead">On 1,036 photographs of leaves the networks had never seen, the best model named the exact crop and condition correctly [[transfer_finetune__accuracy]]% of the time. Everything below is measured on that untouched test set unless stated otherwise.</p>
+
+<div class="stats">
+  <div class="stat"><div class="v b">[[transfer_finetune__accuracy]]%</div><div class="l">exact crop and condition correct (Model 3)</div></div>
+  <div class="stat"><div class="v b">[[transfer_finetune__top3]]%</div><div class="l">right answer within the top three guesses</div></div>
+  <div class="stat"><div class="v b">[[transfer_finetune__crop_acc]]%</div><div class="l">crop named correctly</div></div>
+  <div class="stat"><div class="v o">4 of 709</div><div class="l">diseased test leaves wrongly called healthy</div></div>
+</div>
+
+<h3>1. The scoreboard</h3>
+<p>All four models were trained on the same photos and scored on the same unseen leaves. The table gives each model's accuracy with its 95% confidence interval, and several other views of the same predictions. Training time excludes the one-off 4-minute pass that turned every photo into ResNet50 features, which Models 2 and 3 share.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Model</th><th class="num">Accuracy (95% CI)</th><th class="num">Top-3</th><th class="num">Macro F1</th><th class="num">Crop correct</th><th class="num">Healthy vs diseased</th><th class="num">Diseased caught</th><th class="num">Training time</th></tr></thead>
+<tbody>[[METRIC_TABLE]]</tbody></table></div>
+<figure><img src="assets/res_model_comparison.png" alt="Bar chart of test accuracy: baseline 66.7, CNN from scratch 77.9, frozen ResNet50 90.1, fine-tuned ResNet50 91.7 percent" style="max-width:760px">
+<figcaption><b>Figure R1.</b> Test accuracy of the four models. Error bars are 95% confidence intervals.</figcaption></figure>
+<p class="prose">Colour alone gets two thirds of the way ([[baseline__accuracy]]%), which shows how much the problem depends on colour but also that it needs more than that. Every neural network beats the baseline. Reusing knowledge from ImageNet clearly pays off: the two ResNet50 models are 12 to 14 points ahead of the CNN that learned only from leaves, and the frozen one trained in under a minute instead of 23. Fine-tuning the last ResNet stage (Model 3) scores [[transfer_finetune__accuracy]]% against [[transfer_frozen__accuracy]]% for the frozen version. Fine-tuning corrected 47 photos that the frozen model got wrong and broke 30 that it got right, and an exact paired test (McNemar) gives p = 0.068. The two confidence intervals overlap, so this project cannot claim the gain is real. It costs 28 times more trainable numbers, so the frozen model is the better value if simplicity matters.</p>
+<div class="callout warn"><p><b>Honest note on Model 1.</b> The from-scratch CNN was tuned lightly, because a CPU limits how many experiments fit. The first attempt, with a stepwise learning-rate schedule and early stopping, scored only [[V1_ACC]]% on the test set because its validation curve was erratic and training stopped at an unlucky epoch. A second attempt with a smooth learning-rate decay, reported above, scored [[scratch__accuracy]]%. A larger network, more photos or longer training would likely narrow the gap, so read Model 1 as "a CNN with the same small budget" and not as the ceiling for training from scratch.</p></div>
+
+<h3>2. How training went</h3>
+<figure><img src="assets/res_training_curves.png" alt="Three line charts of training and validation accuracy per epoch for the three neural networks">
+<figcaption><b>Figure R2.</b> Accuracy on the training photos (orange) and on the validation leaves (blue) after each epoch.</figcaption></figure>
+<p class="prose">Model 1 keeps improving on its training photos, reaching about 91%, while its validation accuracy wobbles between 45% and 80% after the first few epochs. That gap shows that it partly memorises individual training leaves instead of learning rules that transfer to new ones. The ResNet models start with validation accuracy of 78 to 85% after a single epoch, since their features are already useful. Model 3 passes 99% on its training photos by the fifth epoch while validation stays near 94 to 95%, so there is little left for it to learn from this training set. The validation score (94.9% for Model 3) is a little higher than the test score (91.7%); the models were stopped and selected on validation leaves, and the test leaves are simply different leaves.</p>
+
+<h3>3. Which diseases get confused?</h3>
+<p class="prose">The confusion matrix compares the true condition (rows) with the network's answer (columns), shown for the best model. A perfect model would be a dark diagonal and nothing else. Here the diagonal is strong, and the few off-diagonal marks cluster in small blocks: diseases of the same crop that look alike. Tomato bacterial spot is confused with Septoria leaf spot, late blight with early blight, and two corn leaf diseases swap with each other. Seventeen of the 38 classes have an F1 score of 0.95 or higher and seven are perfect, while the weakest classes are tomato late blight (F1 0.70), bacterial spot (0.74) and early blight (0.75).</p>
+<figure><img src="assets/res_confusion_38.png" alt="38 by 38 confusion matrix heat-map with a strong dark diagonal and a few light off-diagonal cells" style="max-width:880px">
+<figcaption><b>Figure R3.</b> Confusion matrix of Model 3. Each row sums to 100% of that condition's test photos. The raw counts are in <a href="results/confusion_matrix_38_best.csv">confusion_matrix_38_best.csv</a>.</figcaption></figure>
+<div class="grid2">
+<figure><img src="assets/res_top_confusions.png" alt="Bar chart of the eight most frequent mix-ups"><figcaption><b>Figure R4.</b> The eight most frequent mix-ups (true condition to predicted condition).</figcaption></figure>
+<figure><img src="assets/res_confusion_crop.png" alt="Confusion matrix between the 14 crops"><figcaption><b>Figure R5.</b> Naming the plant is much easier than naming the disease: [[transfer_finetune__crop_acc]]% of test photos get the right crop.</figcaption></figure>
+</div>
+<figure><img src="assets/res_per_class_f1.png" alt="Dot plot of F1 score for each of the 38 classes for Model 1 and Model 3" style="max-width:680px">
+<figcaption><b>Figure R6.</b> F1 score per class. Each line joins the CNN from scratch (orange) with the fine-tuned ResNet50 (blue); the gain is largest for diseases that the small CNN finds hard.</figcaption></figure>
+
+<h3>4. The question that matters most: healthy or sick?</h3>
+<p class="prose">Collapsing the 38 classes into healthy versus diseased shows the costly error, a sick leaf declared healthy. Model 3 missed 4 of 709 diseased leaves (0.6%) and raised a false alarm on 12 of 327 healthy leaves (3.7%). The simple colour baseline misses 41 diseased leaves, ten times as many. Most of the best model's mistakes therefore swap one disease for another and not a disease for health, and both of those are far less harmful than a missed outbreak.</p>
+<figure><img src="assets/res_confusion_healthy.png" alt="Four two-by-two confusion matrices for healthy versus diseased, one per model">
+<figcaption><b>Figure R7.</b> Healthy versus diseased for every model (counts and row percentages).</figcaption></figure>
+
+<h3>5. Can the model's confidence be trusted?</h3>
+<p class="prose">Model 3 was at least 90% sure of its answer on 951 of the 1,036 test photos, and it was right on 95.6% of them. On the 85 photos where it was less sure, it was right only 48.2% of the time. A "not sure, ask an adviser" warning below 90% confidence would therefore have flagged 44 of its 86 mistakes. The other 42 mistakes came with 90% or more confidence, so a confident answer is a good sign, not a guarantee.</p>
+
+<h3>6. The stress test: would it survive a farmer's phone?</h3>
+<p class="prose">The test photographs were taken in steady light on a plain background, which real fields do not offer. To see how the networks cope, each test photo was degraded in seven ways (examples below) and all three networks were scored again without any retraining.</p>
+<figure><img src="assets/res_perturbation_examples.png" alt="One test leaf shown under eight conditions: original, dim, glare, blurry, noisy, finger over lens, tilted and heavily compressed"><figcaption><b>Figure R8.</b> One test leaf under each condition.</figcaption></figure>
+<figure><img src="assets/res_robustness.png" alt="Grouped bar chart of accuracy for the three networks under eight photo conditions"><figcaption><b>Figure R9.</b> Accuracy under degraded photo conditions.</figcaption></figure>
+<div class="tablewrap"><table>
+<thead><tr><th>Condition</th><th class="num">Model 1: CNN from scratch</th><th class="num">Model 2: frozen ResNet50</th><th class="num">Model 3: fine-tuned ResNet50</th></tr></thead>
+<tbody>[[ROB_TABLE]]</tbody></table></div>
+<p class="prose">Every network loses accuracy, which is the main message: a score earned on tidy photos should not be quoted as field performance. Averaged over the seven degraded conditions, Model 3 kept [[ROBMEAN_transfer_finetune]]% accuracy, Model 2 [[ROBMEAN_transfer_frozen]]% and Model 1 [[ROBMEAN_scratch]]%. The CNN from scratch is the most fragile. Dim light drops it from [[scratch__accuracy]]% to [[rob__Dim_light__scratch]]%, a far stronger darkening than its training variations covered, while both ResNet models cope with it far better ([[rob__Dim_light__transfer_frozen]]% and [[rob__Dim_light__transfer_finetune]]%), and similarly with glare and noise. Blur is the exception that hurts everyone: accuracy falls to between 40% and 56%, and the fine-tuned model ([[rob__Blurry__transfer_finetune]]%) does worse than the frozen one ([[rob__Blurry__transfer_frozen]]%), a hint that adapting to sharp laboratory photos made it lean harder on fine texture. Tilting the photo shows what augmentation is worth. Model 1 practised on randomly rotated photos and loses almost nothing ([[rob__Tilted_35_degrees__scratch]]% against [[scratch__accuracy]]%), while Model 2, which saw no augmentation, falls from [[transfer_frozen__accuracy]]% to [[rob__Tilted_35_degrees__transfer_frozen]]%. The finger patch hides about 15% of the photo and costs Model 3 about 13 points. The practical lesson is to train on photos that vary in light, angle and sharpness, and ideally on real field photos.</p>
+
+<h3>7. What are the networks looking at?</h3>
+<p class="prose">Grad-CAM heat-maps paint the regions that pushed a network towards its answer, with red marking the strongest push. They are a sanity check on whether a network studies the leaf or something else. For diseased leaves that were identified correctly, both networks mostly light up damaged tissue: the dark scabs on the apple leaf, the rot spots on the grape leaf, the lesions on the potato leaf and the dead brown patches of the blighted tomato leaf. That is the behaviour a plant pathologist would hope for. There are cautions too. The corn photograph has an unusual black background, and both networks also react to the dark corners, which suggests they sometimes pick up on background cues. In the two wrong apple answers the networks looked at genuine spots, so the problem is in how the evidence is weighed and not in where they look. The Model 3 maps are coarser because they come from a 10 x 10 grid of features. Heat-maps show where a network looked, not why it decided, so they support the results without proving them.</p>
+<figure><img src="assets/res_gradcam.png" alt="Six diseased leaves with heat-map overlays for Model 1 and Model 3 showing where each looked" style="max-width:900px">
+<figcaption><b>Figure R10.</b> Grad-CAM heat-maps (red = strongest influence). Green captions mark correct answers, red captions mark wrong ones.</figcaption></figure>
+
+<h3>8. A closer look at mistakes</h3>
+<p class="prose">The eight mistakes below are those where Model 3 was most confident. Some are understandable: the peach leaf has dark lesions at its edge yet was called healthy, and several tomato diseases leave small dark spots that differ only in size and spacing. Others look like labelling noise or leaves with very subtle symptoms, for example the raspberry leaf matched to a cherry leaf of similar shape. The errors are not random: they land on the same look-alike pairs that the confusion matrix shows.</p>
+<figure><img src="assets/res_error_gallery.png" alt="Eight leaf photographs that the best model got wrong, each labelled with the true condition and the model's answer"><figcaption><b>Figure R11.</b> The most confident mistakes of Model 3. Orange frames mark errors.</figcaption></figure>
+
+<h3>9. Limits of these results</h3>
+<ul class="prose">
+<li>The test photos come from the same laboratory-style collection as the training photos. Field performance will be lower, as the stress test hints.</li>
+<li>One split and one random seed were used. A different split would give somewhat different numbers, and gaps of one to two points between models should not be over-read.</li>
+<li>Seven classes lack official leaf maps, so their leaf groups are an approximation. Some leakage within those classes cannot be ruled out.</li>
+<li>Only [[N_CLEAN]] of the 54,305 available photos were used so that training fits on a CPU. More data would help every model, probably Model 1 most.</li>
+<li>Models 2 and 3 were trained on cached features and so without photo augmentation. Models were not tuned extensively.</li>
+</ul>
+
+<div class="evidence-block"><details><summary>Evaluation code and supporting results</summary>
+<p>Source files and supporting records are available here for reproducibility.</p>
+<ul class="dl">
+<li><a href="code/08_evaluate.py">08_evaluate.py</a><span>Metrics, confusion matrices and figures</span></li>
+<li><a href="code/09_robustness.py">09_robustness.py</a><span>The stress test</span></li>
+<li><a href="code/10_gradcam.py">10_gradcam.py</a><span>Grad-CAM heat-maps</span></li>
+<li><a href="results/metrics.json">metrics.json</a><span>Every number in the scoreboard</span></li>
+<li><a href="results/test_predictions.csv">test_predictions.csv</a><span>Each test photo, true class, all four models' answers and confidence</span></li>
+<li><a href="results/confusion_matrix_38_best.csv">confusion_matrix_38_best.csv</a><span>Raw 38 x 38 counts</span></li>
+<li><a href="results/robustness.json">robustness.json</a><span>Stress-test accuracies</span></li>
+<li><a href="results/scratch_cnn_history.json">scratch_cnn_history.json</a>, <a href="results/transfer_frozen_history.json">transfer_frozen_history.json</a>, <a href="results/transfer_finetune_history.json">transfer_finetune_history.json</a><span>Per-epoch training curves</span></li>
+</ul></details></div>
+</section>

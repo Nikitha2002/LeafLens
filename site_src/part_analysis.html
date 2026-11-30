@@ -1,0 +1,81 @@
+<section class="tab" id="analysis">
+<h2>Analysis: Models and Methods</h2>
+<p class="lead">One question, four contenders: given a leaf photograph, which of the 38 crop-and-condition classes is it? Three neural networks and one simple non-neural baseline were trained on identical data and judged on identical, unseen leaves.</p>
+
+<h3>1. What is predicted, and how success is judged</h3>
+<p>Each model receives one photograph and returns 38 probabilities, one per class. The class with the highest probability is its answer. The same answer can be graded at three levels, which matter differently to a farmer: the exact class (crop and condition), the crop alone, and the simple question of healthy versus diseased.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Measure</th><th>Plain-language meaning</th></tr></thead>
+<tbody>
+<tr><td>Accuracy</td><td>Share of test photos where the top answer is exactly right. Reported with a 95% confidence interval (Wilson method), because 1,036 test photos is a finite sample.</td></tr>
+<tr><td>Top-3 accuracy</td><td>Share of test photos where the right answer is among the model's three best guesses. Relevant for an app that shows a short list.</td></tr>
+<tr><td>Macro F1</td><td>Average score over classes that balances false alarms against misses, so rare mix-ups count as much as common ones.</td></tr>
+<tr><td>Confusion matrix</td><td>A table of true class against predicted class that shows exactly which diseases get mistaken for which.</td></tr>
+<tr><td>Diseased recall</td><td>Of the truly diseased leaves, the share that were not called healthy. The costly error is a missed disease.</td></tr>
+<tr><td>Stress test</td><td>Accuracy after degrading the test photos in ways a phone camera would (dim, glare, blur, noise, a finger in front of the lens, a tilt, heavy compression). No retraining.</td></tr>
+<tr><td>Grad-CAM heat-maps</td><td>A picture of where in the photo a network "looked" when it decided, used to check that it studies the leaf and not the background.</td></tr>
+</tbody></table></div>
+
+<h3>2. The four contenders at a glance</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Model</th><th>Where its knowledge comes from</th><th class="num">Trainable numbers</th><th>Input</th></tr></thead>
+<tbody>
+<tr><td><b>Baseline</b>: colour summary + logistic regression</td><td>Leaf colours only, no neural network</td><td class="num">2,698</td><td>128 x 128</td></tr>
+<tr><td><b>Model 1</b>: CNN from scratch</td><td>Only the [[N_TRAIN]] training photos</td><td class="num">[[P_SCRATCH]]</td><td>96 x 96</td></tr>
+<tr><td><b>Model 2</b>: ResNet50 frozen + new classifier</td><td>1.2 million everyday photos (ImageNet), then a small classifier on leaves</td><td class="num">[[P_FROZEN]]</td><td>160 x 160</td></tr>
+<tr><td><b>Model 3</b>: ResNet50 with last stage fine-tuned</td><td>ImageNet knowledge, last stage adapted to leaves</td><td class="num">[[P_FT]]</td><td>160 x 160</td></tr>
+</tbody></table></div>
+
+<h3>3. Baseline: colour only</h3>
+<p>Before using neural networks, it is worth asking how far simple colour statistics can go, since diseased leaves are often browner or yellower. Each photo is reduced to 70 numbers (a coarse colour histogram plus average and spread of each colour channel), and a logistic regression, which has no hidden layers, learns one weight vector per class. If the neural networks do not clearly beat this, the extra complexity is not justified. Code: <a href="code/04_baseline.py"><code>04_baseline.py</code></a>.</p>
+<figure><img src="assets/arch_baseline.png" alt="Pipeline diagram of the baseline: photo, colour summary, standardise, logistic regression, 38 probabilities">
+<figcaption><b>Figure A1.</b> The baseline pipeline.</figcaption></figure>
+
+<h3>4. Model 1: a convolutional neural network trained from scratch</h3>
+<p>A convolutional neural network (CNN) reads an image the way a magnifying glass sweeps a page. Small filters of 3 x 3 numbers slide over the photo, and at each position they report how strongly a pattern such as an edge, a spot or a texture is present. The figure shows three hand-made filters applied to a real diseased leaf. In a CNN the filter values are not hand-made: they are learned from the training photos, so the network invents the patterns that help it tell diseases apart. Early layers find simple edges and colours, and deeper layers combine them into larger shapes such as lesions or leaf margins.</p>
+<figure><img src="assets/analysis_convolution.png" alt="A diseased grape leaf and three filtered versions highlighting vertical edges, horizontal edges and spots">
+<figcaption><b>Figure A2.</b> What a convolution does. Each filter (small grid at lower left of each panel) lights up a different kind of pattern. A CNN learns hundreds of such filters on its own.</figcaption></figure>
+<p>Model 1 stacks four stages of such filters (32, 64, 128 and 256 filters, with one convolution in the first and last stages and two in the middle ones), each followed by batch normalisation (which keeps the numbers in a healthy range during training), a ReLU activation (which keeps only positive responses) and, in the first three stages, a max-pooling step that halves the picture size. A global average pooling layer then summarises each of the 256 final maps by one number, a dropout layer randomly mutes 40 percent of them during training to discourage memorising, and a final layer with a softmax turns the result into 38 probabilities. During training only, photos are randomly flipped, rotated, zoomed and re-lit, so the network sees many variations of each leaf. Code: <a href="code/05_scratch_cnn.py"><code>05_scratch_cnn.py</code></a>.</p>
+<figure><img src="assets/arch_scratch_cnn.png" alt="Architecture diagram of the CNN: input, augmentation, four convolutional stages, pooling and dropout, dense output">
+<figcaption><b>Figure A3.</b> Architecture of Model 1. Blue boxes hold the convolutional layers.</figcaption></figure>
+
+<h3>5. Models 2 and 3: transfer learning with a pretrained ResNet50</h3>
+<p>People do not learn to see from scratch each time they meet a new subject; a botanist's eye builds on a lifetime of seeing edges, textures and shapes. Transfer learning gives a network the same head start. ResNet50, a 50-layer network, was trained by others on ImageNet, a collection of about 1.2 million everyday photographs, and its filters already respond to generally useful visual patterns. Here those pretrained weights were loaded from the public Keras release,<sup><a href="#aref1">[1]</a></sup> after mapping the original layer names onto the current Keras layers (code in <a href="code/common.py"><code>common.py</code></a>). A check confirmed the transfer worked: on 172 random leaves, simple nearest-neighbour matching of the pretrained features was right 65 percent of the time, against 25 percent for the same network with random weights.</p>
+<p>ResNet's key idea is the residual block: each group of convolutions is bypassed by a shortcut that carries the input forward unchanged and adds it to the result. Shortcuts let very deep networks train reliably, because information and learning signals always have a short path through the network.</p>
+<div class="grid2">
+<figure><img src="assets/arch_residual_block.png" alt="Diagram of a residual block with three convolutions and a shortcut around them"><figcaption><b>Figure A4.</b> A residual block. The shortcut adds the block's input back to its output.</figcaption></figure>
+<div class="prose">
+<h4>Two ways to reuse ResNet50</h4>
+<p><b>Model 2 (frozen).</b> The whole ResNet50 is left untouched. Each leaf becomes a list of 2,048 numbers describing it, and only a small new classifier (256 hidden units, dropout, 38 outputs) is trained on top.</p>
+<p><b>Model 3 (fine-tuned).</b> The last ResNet stage (conv5, three residual blocks) is also retrained on leaves, starting from its ImageNet weights, with a gentle learning rate (cosine decay from 0.0002). Its normalisation statistics are held fixed, which is steadier on a small dataset.</p>
+</div></div>
+<figure><img src="assets/arch_resnet_transfer.png" alt="ResNet50 stage diagram with the frozen stages in blue, the conv5 stage in orange and the new classifier head in teal">
+<figcaption><b>Figure A5.</b> ResNet50 as used here. Blue stages are pretrained and frozen in both models; conv5 (orange) is re-trained only in Model 3; the teal head is new in both. Because the frozen part never changes, its output was computed once per photo and cached, which is what makes training possible on a CPU. Consequently Models 2 and 3 are trained without random photo augmentation.</figcaption></figure>
+<p>Code: <a href="code/06_transfer.py"><code>06_transfer.py</code></a>.</p>
+
+<h3>6. Training protocol</h3>
+<div class="tablewrap"><table>
+<thead><tr><th></th><th>Model 1</th><th>Model 2</th><th>Model 3</th></tr></thead>
+<tbody>
+<tr><td>Optimiser</td><td>Adam, cosine decay from 0.001 to 0.00001</td><td>Adam, 0.001, halved when stalled</td><td>Adam, cosine decay from 0.0002</td></tr>
+<tr><td>Loss</td><td colspan="3">Cross-entropy over 38 classes</td></tr>
+<tr><td>Batch size</td><td>64</td><td>64</td><td>32</td></tr>
+<tr><td>Epochs</td><td>18 (weights of the best validation epoch kept)</td><td>up to 60, same stopping rule</td><td>8 (fixed)</td></tr>
+<tr><td>Augmentation</td><td>flip, rotate, zoom, brightness, contrast</td><td>none (cached features)</td><td>none (cached features)</td></tr>
+<tr><td>Regularisation</td><td>BatchNorm (momentum 0.9), dropout 0.4</td><td>dropout 0.3 and 0.4</td><td>dropout 0.4, frozen BatchNorm</td></tr>
+<tr><td>Random seed</td><td colspan="3">42 for all models</td></tr>
+</tbody></table></div>
+<p>All four models use the same training, validation and test leaves. The validation set guides decisions such as when to stop. The test set was used once, after training, to produce every number on the Results tab. Software: Python 3.13, TensorFlow 2.21 with Keras 3.15, scikit-learn, Pillow, NumPy and pandas, running on two CPU cores.</p>
+
+<div class="evidence-block"><details><summary>Model implementation and architecture files</summary>
+<p>Source files and supporting records are available here for reproducibility.</p>
+<ul class="dl">
+<li><a href="code/04_baseline.py">04_baseline.py</a><span>Colour-histogram + logistic regression</span></li>
+<li><a href="code/05_scratch_cnn.py">05_scratch_cnn.py</a><span>Model 1: CNN from scratch</span></li>
+<li><a href="code/06_transfer.py">06_transfer.py</a><span>Models 2 and 3: ResNet50 transfer learning</span></li>
+<li><a href="code/common.py">common.py</a><span>Data loading and the ImageNet weight loader</span></li>
+<li><a href="code/07_arch_figs.py">07_arch_figs.py</a><span>Draws the architecture diagrams</span></li>
+<li><a href="code/run_all.sh">run_all.sh</a><span>Runs the whole project end to end</span></li>
+</ul></details></div>
+<ol class="refs"><li id="aref1">Pretrained ResNet50 (no top) weights: <a href="https://github.com/fchollet/deep-learning-models/releases/tag/v0.2">github.com/fchollet/deep-learning-models, release v0.2</a>. Architecture: He, Zhang, Ren and Sun (2016), <i>Deep Residual Learning for Image Recognition</i>, CVPR.</li></ol>
+</section>

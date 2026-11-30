@@ -1,0 +1,20 @@
+{
+  "raw_photos": 6877,
+  "unreadable_removed": 0,
+  "non_256x256_images": 0,
+  "exact_duplicates_removed": 1,
+  "near_duplicates_removed": 5,
+  "near_duplicate_pairs_with_different_class_label": 0,
+  "split_counts": {
+    "train": 4782,
+    "val": 1053,
+    "test": 1036
+  },
+  "classes": 38,
+  "clean_photos": 6871,
+  "leaf_groups": 1331,
+  "groups_from_official_map": 935,
+  "groups_from_proxy_blocks": 396,
+  "leaf_groups_in_more_than_one_split": 0,
+  "classes_missing_from_a_split": []
+}

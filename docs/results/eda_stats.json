@@ -1,0 +1,9 @@
+{
+  "brightness_mean": 118.5465422363681,
+  "sharpness_median": 3655.963134765625,
+  "healthy": 2147,
+  "diseased": 4724,
+  "crops": 14,
+  "min_class": 152,
+  "max_class": 194
+}

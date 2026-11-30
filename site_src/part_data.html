@@ -1,0 +1,88 @@
+<section class="tab" id="data">
+<h2>Data and Preparation</h2>
+<p class="lead">From 54,305 leaf photographs on GitHub to a curated set of [[N_CLEAN]] labelled images. The preparation steps, group assignments, and evaluation records are documented alongside the results.</p>
+
+<div class="stats">
+  <div class="stat"><div class="v">[[N_CLEAN]]</div><div class="l">clean leaf photographs (256 x 256 colour)</div></div>
+  <div class="stat"><div class="v">38</div><div class="l">classes: 14 crops, healthy or one of 26 diseases</div></div>
+  <div class="stat"><div class="v">[[N_GROUPS]]</div><div class="l">distinct physical leaves (leaf groups)</div></div>
+  <div class="stat"><div class="v o">0</div><div class="l">leaves shared between training, validation and test</div></div>
+</div>
+
+<h3>1. Gathering the raw data</h3>
+<p>The photographs come from the public PlantVillage dataset, hosted on GitHub.<sup><a href="#dref1">[1]</a></sup> The repository holds 54,305 colour photographs in 38 folders named <code>Crop___Condition</code>, plus separate grayscale and background-removed copies that this project does not use. A second set of files in the same repository, the <i>leaf maps</i>, records which photographs show the same physical leaf. That information is easy to overlook but turns out to matter a great deal, as the splitting section explains.</p>
+<p>A neural network can be trained on a CPU only if the dataset is of moderate size, so the project works with a balanced subset. For every class, whole leaves were drawn at random (fixed random seed 42) until the class held at least 180 photographs; small classes were taken completely. The script <a href="code/01_download.py"><code>01_download.py</code></a> lists the repository with a partial <code>git clone</code>, applies the sampling rule, and downloads each photo from its raw GitHub address. The downloaded list, with every photo's source address, is <a href="data/manifest_raw.csv"><code>manifest_raw.csv</code></a>.</p>
+
+<figure>
+  <img src="assets/data_pipeline.png" alt="Flow chart: 54,305 photos listed, 6,877 downloaded, 6,877 readable, 6,876 after exact duplicates, 6,871 after near duplicates, then a 70/15/15 split">
+  <figcaption><b>Figure D1.</b> The data pipeline. Each box shows how many photographs remain after the step described beneath it.</figcaption>
+</figure>
+
+<h3>2. Cleaning</h3>
+<p>Real data arrives with surprises, so each photograph passed a series of checks (script <a href="code/02_clean.py"><code>02_clean.py</code></a>). The complete tally is saved in <a href="data/cleaning_log.json"><code>cleaning_log.json</code></a>.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Check</th><th>How it works</th><th class="num">Photos affected</th></tr></thead>
+<tbody>
+<tr><td>Unreadable or corrupt files</td><td>Open and fully decode each JPEG as RGB</td><td class="num">0</td></tr>
+<tr><td>Unexpected size</td><td>Every photo should be 256 x 256 pixels</td><td class="num">0</td></tr>
+<tr><td>Exact duplicates</td><td>Identical file contents (MD5 fingerprint); keep the first</td><td class="num">[[N_EXACT]] removed</td></tr>
+<tr><td>Near duplicates</td><td>64-bit "difference hash" of a tiny grayscale copy; photos within 3 differing bits are the same picture; keep one</td><td class="num">[[N_NEAR]] removed</td></tr>
+<tr><td>Conflicting labels</td><td>Near-duplicate pairs that carry different class labels</td><td class="num">0</td></tr>
+<tr><td>Photos kept</td><td></td><td class="num"><b>[[N_CLEAN]]</b></td></tr>
+</tbody></table></div>
+
+<div class="callout warn">
+<p><b>A hidden trap found along the way.</b> Some file names end in <code>copy.jpg</code> or <code>copy 2.jpg</code>, for example <code>R.S_HL 8315 copy 2.jpg</code>. These are re-saved copies of another photograph, usually rotated or flipped, so the duplicate check above cannot see them. My first grouping rule read the "2" as a photo number and lumped 571 healthy corn photographs into a single fake leaf. Stripping the <code>copy</code> suffix first fixes it, and the copies now stay with their originals. Without this fix, copies could have ended up on both sides of the train/test split and quietly inflated the accuracy.</p>
+</div>
+
+<h3>3. Preparing the labels</h3>
+<p>Each folder name is split into a crop (for example Tomato) and a condition (for example Late blight or healthy). Every combination receives an integer label from 0 to 37, and a separate flag records whether the leaf is healthy. This allows the same predictions to be judged at three levels: the exact class, the crop alone, and healthy versus diseased. The full list is in <a href="data/classes.csv"><code>classes.csv</code></a> and below.</p>
+<details><summary>Show the 38 classes with their photo counts per split</summary>
+<div class="tablewrap" style="border:0;margin-bottom:6px"><table>
+<thead><tr><th class="num">Label</th><th>Crop</th><th>Condition</th><th class="num">Train</th><th class="num">Val</th><th class="num">Test</th><th class="num">Total</th></tr></thead>
+<tbody>[[CLASS_TABLE]]</tbody></table></div></details>
+
+<h3>4. Splitting by leaf, not by photo</h3>
+<p>The photographs were split 70 percent for training, 15 percent for validation (used to choose settings and stop training at the right moment) and 15 percent for the final test. The split is done per class and per <i>leaf group</i>. If photographs of one leaf appeared in both training and test sets, a model could score well simply by recognising that particular leaf, which says nothing about how it would treat a new plant. This kind of leak is common in published plant-disease results. The leaf maps cover 31 of the 38 classes ([[N_OFFICIAL]] leaf groups). For the other 7 classes, photos with consecutive numbers (blocks of five) are treated as one leaf, which is a conservative stand-in ([[N_PROXY]] groups). A programmed check confirms that no leaf group appears in more than one split.</p>
+<figure>
+  <img src="assets/data_split_schematic.png" alt="Two grids of coloured squares comparing a random split, where one leaf's photos are spread over train, validation and test, with a leaf-aware split where each leaf stays in one set">
+  <figcaption><b>Figure D2.</b> Why the split is made by leaf. Each row is one leaf and each square one photo of it. Left: a random split lets the test set contain near-copies of training photos. Right: the leaf-aware split used in this project.</figcaption>
+</figure>
+<div class="tablewrap"><table>
+<thead><tr><th>Split</th><th class="num">Photos</th><th class="num">Share</th><th class="num">Leaf groups</th><th>Purpose</th></tr></thead>
+<tbody>[[SPLIT_TABLE]]</tbody></table></div>
+
+<h3>5. Looking at the data</h3>
+<p>Before modelling, the cleaned data was explored for balance, quality and surprises. The classes are close to balanced, with [[MIN_CLASS]] to [[MAX_CLASS]] photos each, so plain accuracy is a fair headline number and no resampling was needed. The mix is [[N_HEALTHY]] healthy and [[N_DISEASED]] diseased photos because most crops have several diseases but only one healthy class.</p>
+<figure>
+  <img src="assets/data_class_counts.png" alt="Horizontal bar chart of photos per class for all 38 classes, healthy classes in teal and diseased in orange" style="max-width:720px">
+  <figcaption><b>Figure D3.</b> Photos per class after cleaning.</figcaption>
+</figure>
+<figure>
+  <img src="assets/data_same_leaf.png" alt="Six photographs of one leaf taken from slightly different angles">
+  <figcaption><b>Figure D4.</b> One leaf group: six photographs of the same physical leaf. Keeping such groups together is what the leaf-aware split does.</figcaption>
+</figure>
+<figure>
+  <img src="assets/data_brightness_sharpness.png" alt="Two histograms of photo brightness and sharpness for healthy and diseased photos">
+  <figcaption><b>Figure D5.</b> Brightness and sharpness are similar for healthy and diseased photos, so a model cannot cheat by reading these simple properties. The average grey level is [[BRIGHT]] out of 255.</figcaption>
+</figure>
+<div class="callout">
+<p><b>A limit to keep in mind.</b> Every photograph shows one leaf on a plain grey or coloured surface under steady light. That makes the data tidy, but real farm photos are messier. The Results tab therefore includes a stress test that simulates dim light, blur, noise and obstructions.</p>
+</div>
+
+<div class="evidence-block"><details><summary>Data sources and preparation files</summary>
+<p>Source files and supporting records are available here for reproducibility.</p>
+<ul class="dl">
+<li><a href="data/manifest_raw.csv">manifest_raw.csv</a><span>Raw data: the 6,877 photographs downloaded, with leaf group and source address</span></li>
+<li><a href="data/manifest_clean.csv">manifest_clean.csv</a><span>Cleaned data: 6,871 photographs with labels, leaf group, split and image statistics</span></li>
+<li><a href="data/classes.csv">classes.csv</a><span>The 38 classes: label number, crop, condition, count</span></li>
+<li><a href="data/cleaning_log.json">cleaning_log.json</a><span>Counts from every cleaning step</span></li>
+<li><a href="data/file_list.txt">file_list.txt</a><span>All 54,305 photo paths in the source repository</span></li>
+<li><a href="https://github.com/spMohanty/PlantVillage-Dataset/tree/master/leaf_grouping/filtered_leafmaps">leaf maps (GitHub)</a><span>The 31 leaf-map CSV files that say which photos show the same leaf (read by <code>01_download.py</code>)</span></li>
+<li><a href="https://github.com/spMohanty/PlantVillage-Dataset">Source repository (GitHub)</a><span>Original raw photographs, which <code>01_download.py</code> fetches</span></li>
+<li><a href="code/01_download.py">01_download.py</a> and <a href="code/02_clean.py">02_clean.py</a><span>Code that gathers and cleans</span></li>
+</ul></details></div>
+<ol class="refs">
+<li id="dref1">Mohanty, S. P., Hughes, D. P. and Salath&eacute;, M. (2016). Using Deep Learning for Image-Based Plant Disease Detection. <i>Frontiers in Plant Science</i>, 7:1419. Data: <a href="https://github.com/spMohanty/PlantVillage-Dataset">github.com/spMohanty/PlantVillage-Dataset</a></li>
+</ol>
+</section>

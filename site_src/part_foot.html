@@ -1,0 +1,23 @@
+</main>
+<footer><div class="in">
+  <p>Leaf photographs: PlantVillage dataset (Hughes and Salath&eacute;, 2015; Mohanty, Hughes and Salath&eacute;, 2016). All figures and analyses on this site were produced for this project.</p>
+</div></footer>
+<script>
+(function(){
+  var tabs=["introduction","data","analysis","results","conclusion"];
+  function show(){
+    var id=(location.hash||"").replace("#","");
+    if(tabs.indexOf(id)<0){id=tabs[0];}
+    tabs.forEach(function(t){
+      var s=document.getElementById(t); if(s){s.classList.toggle("on",t===id);}
+    });
+    document.querySelectorAll("nav.tabs a").forEach(function(a){
+      if(a.dataset.tab===id){a.setAttribute("aria-current","page");}else{a.removeAttribute("aria-current");}
+    });
+    window.scrollTo(0,0);
+  }
+  window.addEventListener("hashchange",show); show();
+})();
+</script>
+</body>
+</html>

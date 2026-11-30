@@ -1,0 +1,66 @@
+{
+  "baseline": {
+    "name": "Baseline: colour histogram + logistic regression",
+    "accuracy": 0.666988416988417,
+    "ci95": [
+      0.6377190288849572,
+      0.6950239581238336
+    ],
+    "top3": 0.8137065637065637,
+    "macro_f1": 0.6515737243759543,
+    "healthy_vs_diseased_acc": 0.9131274131274131,
+    "diseased_recall": 0.9421720733427362,
+    "crop_acc": 0.7268339768339769,
+    "n_test": 1036,
+    "train_minutes": 0.23333333333333334,
+    "trainable_params": 2698
+  },
+  "scratch": {
+    "name": "Model 1: CNN from scratch",
+    "accuracy": 0.778957528957529,
+    "ci95": [
+      0.7526846127066894,
+      0.8031692788860302
+    ],
+    "top3": 0.9140926640926641,
+    "macro_f1": 0.770756271181331,
+    "healthy_vs_diseased_acc": 0.9575289575289575,
+    "diseased_recall": 0.9675599435825106,
+    "crop_acc": 0.8523166023166023,
+    "n_test": 1036,
+    "train_minutes": 23.096518580118815,
+    "trainable_params": 583366
+  },
+  "transfer_frozen": {
+    "name": "Model 2: ResNet50 frozen + new head",
+    "accuracy": 0.9005791505791506,
+    "ci95": [
+      0.8808516729374162,
+      0.9173468219102606
+    ],
+    "top3": 0.9864864864864865,
+    "macro_f1": 0.8995401715952362,
+    "healthy_vs_diseased_acc": 0.9816602316602316,
+    "diseased_recall": 0.9915373765867419,
+    "crop_acc": 0.9700772200772201,
+    "n_test": 1036,
+    "train_minutes": 0.31025683085123695,
+    "trainable_params": 534310
+  },
+  "transfer_finetune": {
+    "name": "Model 3: ResNet50 conv5 fine-tuned",
+    "accuracy": 0.916988416988417,
+    "ci95": [
+      0.8986076401369116,
+      0.9322881424515135
+    ],
+    "top3": 0.9903474903474904,
+    "macro_f1": 0.91651421158031,
+    "healthy_vs_diseased_acc": 0.9845559845559846,
+    "diseased_recall": 0.9943582510578279,
+    "crop_acc": 0.9768339768339769,
+    "n_test": 1036,
+    "train_minutes": 12.750543661912282,
+    "trainable_params": 15031334
+  }
+}

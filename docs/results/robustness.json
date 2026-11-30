@@ -1,0 +1,42 @@
+{
+  "Original": {
+    "scratch": 0.778957528957529,
+    "transfer_frozen": 0.9005791505791506,
+    "transfer_finetune": 0.916988416988417
+  },
+  "Dim light": {
+    "scratch": 0.17374517374517376,
+    "transfer_frozen": 0.805019305019305,
+    "transfer_finetune": 0.8552123552123552
+  },
+  "Bright glare": {
+    "scratch": 0.46621621621621623,
+    "transfer_frozen": 0.7673745173745173,
+    "transfer_finetune": 0.8397683397683398
+  },
+  "Blurry": {
+    "scratch": 0.3967181467181467,
+    "transfer_frozen": 0.5637065637065637,
+    "transfer_finetune": 0.4198841698841699
+  },
+  "Noisy": {
+    "scratch": 0.45366795366795365,
+    "transfer_frozen": 0.75,
+    "transfer_finetune": 0.8166023166023166
+  },
+  "Finger over lens": {
+    "scratch": 0.5694980694980695,
+    "transfer_frozen": 0.6341698841698842,
+    "transfer_finetune": 0.7876447876447876
+  },
+  "Tilted 35 degrees": {
+    "scratch": 0.7722007722007722,
+    "transfer_frozen": 0.6737451737451737,
+    "transfer_finetune": 0.8359073359073359
+  },
+  "Heavy compression": {
+    "scratch": 0.5115830115830116,
+    "transfer_frozen": 0.7104247104247104,
+    "transfer_finetune": 0.7104247104247104
+  }
+}

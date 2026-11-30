@@ -1,0 +1,42 @@
+[
+ {
+  "true": "Tomato: Late blight",
+  "predicted": "Tomato: Early blight",
+  "count": 7
+ },
+ {
+  "true": "Corn: Cercospora leaf spot Gra",
+  "predicted": "Corn: Northern Leaf Blight",
+  "count": 7
+ },
+ {
+  "true": "Tomato: Bacterial spot",
+  "predicted": "Tomato: Septoria leaf spot",
+  "count": 5
+ },
+ {
+  "true": "Corn: Northern Leaf Blight",
+  "predicted": "Corn: Cercospora leaf spot Gra",
+  "count": 5
+ },
+ {
+  "true": "Apple: healthy",
+  "predicted": "Apple: Apple scab",
+  "count": 5
+ },
+ {
+  "true": "Tomato: Septoria leaf spot",
+  "predicted": "Tomato: Bacterial spot",
+  "count": 4
+ },
+ {
+  "true": "Raspberry: healthy",
+  "predicted": "Cherry: healthy",
+  "count": 4
+ },
+ {
+  "true": "Pepper (bell): healthy",
+  "predicted": "Pepper (bell): Bacterial spot",
+  "count": 4
+ }
+]
