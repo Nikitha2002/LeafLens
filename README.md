@@ -9,7 +9,7 @@ Nikitha Lalam
 
 Abhinaya Allu
 
-Anneesha Velluri
+Annessha Veluri
 
 LeafLens studies whether a neural network can identify a crop and its visible leaf condition from a photograph. It uses the public [PlantVillage dataset](https://github.com/spMohanty/PlantVillage-Dataset) and compares a color-feature logistic-regression baseline with a CNN trained from scratch, a frozen ResNet50 feature extractor, and a fine-tuned ResNet50.
 
